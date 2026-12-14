@@ -1,0 +1,14 @@
+매든 한글 오버레이 0.1.0 - 함께 들어 있는 제3자 소프트웨어
+https://github.com/storm4158/madden27-korean-patch
+
+이 프로그램은 아래 오픈소스 소프트웨어를 함께 묶어 배포합니다. 각 소프트웨어의 저작권과 라이선스는 해당 권리자에게 있습니다.
+
+- Python 3.14 (Python Software Foundation License)  https://docs.python.org/3/license.html
+- Pillow (MIT-CMU License)  https://github.com/python-pillow/Pillow/blob/main/LICENSE
+- PyWinRT / winrt 패키지 (MIT License)  https://github.com/pywinrt/pywinrt/blob/main/LICENSE
+- OpenSSL (Apache License 2.0)  https://www.openssl.org/source/license.html
+- libffi (MIT License)  https://github.com/libffi/libffi/blob/master/LICENSE
+- PyInstaller 부트로더 (GPL 2.0 + 배포 예외 조항)  https://github.com/pyinstaller/pyinstaller/blob/develop/COPYING.txt
+
+화면 글자 인식은 Windows에 들어 있는 OCR 기능(Windows.Media.Ocr)을 사용합니다.
+Madden NFL, EA SPORTS는 Electronic Arts Inc.의 상표이며, 이 오버레이는 EA·NFL과 관계없는 비공식 팬 프로그램입니다.

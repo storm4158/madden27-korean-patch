@@ -1,0 +1,10 @@
+# tools\overlay\.venv 전용(전역 Python에는 설치하지 마세요)
+# 화면 캡처·창은 표준 Win32 ctypes(capture.py, live.py)라 따로 필요 없습니다.
+pillow==13.0.0
+winrt-runtime==4.2.1
+winrt-Windows.Foundation==4!10.0.28000.2957
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957
+winrt-Windows.Globalization==4!10.0.28000.2957
+winrt-Windows.Graphics.Imaging==4!10.0.28000.2957
+winrt-Windows.Media.Ocr==4!10.0.28000.2957
+winrt-Windows.Storage.Streams==4!10.0.28000.2957
