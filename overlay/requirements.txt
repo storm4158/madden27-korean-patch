@@ -1,4 +1,4 @@
-# tools\overlay\.venv 전용(전역 Python에는 설치하지 마세요)
+# 가상환경(.venv) 전용입니다(전역 Python에는 설치하지 마세요). exe 빌드에는 pyinstaller==6.22.3 도 필요합니다.
 # 화면 캡처·창은 표준 Win32 ctypes(capture.py, live.py)라 따로 필요 없습니다.
 pillow==13.0.0
 winrt-runtime==4.2.1

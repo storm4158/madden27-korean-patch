@@ -1,0 +1,12 @@
+{
+  "preset": "D",
+  "pa_enabled": true,
+  "skip_banks": "cadence,pchat",
+  "speaker_colors": true,
+  "caster_color": "#FFFFFF",
+  "analyst_color": "#7FD6FF",
+  "pa_text_color": "#BDBDBD",
+  "line_reveal": true,
+  "line_reveal_min_s": 3.0,
+  "line_reveal_split_single": true
+}

@@ -19,7 +19,8 @@ sha256 = lambda b: hashlib.sha256(b).hexdigest()
 
 
 class Ctx:
-    """picklable context shared by all jobs"""
+    """picklable context shared by all jobs. writes_by_id holds the RELOCATED records (cas/off = where the original
+    bytes are now), so font inputs that point at a write follow the relocation too."""
     def __init__(self, game_dir, dll, seg_paths, work, backup_dir, manifest_fonts=None, writes_by_id=None):
         self.game_dir = game_dir
         self.dll = dll
@@ -51,10 +52,10 @@ def read_original(ctx, rec):
     if sha256(b) == rec['pre']:
         return b
     if ctx.backup_dir:
-        from .backup import BackupStore
-        st = BackupStore(ctx.backup_dir)
-        if st.has(rec['id'], rec['pre']):
-            return st.read(rec['id'], rec['pre'])
+        from .backup import BlobStore
+        st = BlobStore(ctx.backup_dir)
+        if st.has(rec['pre']):
+            return st.read(rec['pre'])
     raise ValueError('원본 구역을 찾을 수 없습니다(write %d)' % rec['id'])
 
 
@@ -73,11 +74,21 @@ def _decode_orig(ctx, rec, ok):
     return orig, ob, P0
 
 
-def font_inputs(ctx):
-    """{name: ttf bytes} for the font recipe, read from the target (RES fonts + the two original font regions)."""
+def font_inputs(ctx, which=None):
+    """{name: ttf bytes} for the font recipe, read from the target (RES fonts + original font regions).
+    With `which`, only the inputs that fontchain.needed_inputs(which, recipe) names are read (W3 request 3): a changed
+    Kairos region must not make the BASE fonts (body/title) fail, and vice versa."""
     out = {}
     ok = _oodle.LazyOodle(ctx.dll)
+    names = None
+    if which is not None:
+        from . import fontchain
+        fn = getattr(fontchain, 'needed_inputs', None)
+        if fn is not None:
+            names = set(fn(which, ctx.fonts['recipe']))
     for name, src in ctx.fonts['inputs'].items():
+        if names is not None and name not in names:
+            continue
         if 'write' in src:
             rec = ctx.writes[src['write']]
             orig = read_original(ctx, rec)
@@ -108,11 +119,16 @@ def new_payload(ctx, rec, P0):
     if m == 'font':
         from . import fontchain
         which = rec['font']
-        ttf = fontchain.build(which, font_inputs(ctx), os.path.join(ctx.work, 'font_' + which), ctx.fonts['recipe'])
+        ttf = fontchain.build(which, font_inputs(ctx, which), os.path.join(ctx.work, 'font_' + which), ctx.fonts['recipe'])
         exp = ctx.fonts['outputs'][which]['sha']
         if sha256(ttf) != exp:
             raise ValueError('폰트 재조립 결과 해시 불일치(%s)' % which)
         return ttf + b'\0' * (rec['plen'] - len(ttf))
+    # new assembly methods (e.g. the Kairos floor font, W3) live in fontchain: new_payload(ctx, rec, P0) -> payload bytes
+    from . import fontchain
+    hook = getattr(fontchain, 'new_payload', None)
+    if hook is not None:
+        return hook(ctx, rec, P0)
     raise ValueError('unknown method %s' % m)
 
 

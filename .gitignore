@@ -2,25 +2,27 @@
 __pycache__/
 *.pyc
 .venv/
-# 오버레이가 플레이 중에 만드는 개인 기록 (제보할 때만 따로 첨부)
-overlay/unknown.tsv
-overlay/unknown_crops/
-overlay/work/
+.venv*/
+# 오버레이가 소스로 실행될 때 만드는 개인 기록 (제보할 때만 따로 첨부)
+overlay/src/unknown.tsv
+overlay/src/unknown_crops/
+overlay/src/work/
+overlay/src/out/
+overlay/src/overlay.log
 # 빌드 결과물 (Releases로 배포)
 dist/
 build/
+build_work/
+build_pyi/
+_pyi/
+_internal/
+release_out/
 *.krp
+*.wmx
 *.exe
 *.zip
-# build outputs (may contain local paths)
-overlay/out/
-installer/release/
-installer/build_pyi/
-installer/out/
-installer/.venv*/
-overlay/.venv*/
 *.spec.bak
 release_info.json
-build/
-dist/
-__pycache__/
+# EA 게임 데이터에서 파생된 데이터는 저장소에 넣지 않음 (배포 zip에만 포함)
+captions/data/*
+!captions/data/caption_display.default.json

@@ -1,0 +1,35 @@
+매든 NFL 27 한글 패치 0.2.0 - 중계 자막 프로그램 / 대기 프로그램 출처 및 고지
+https://github.com/storm4158/madden27-korean-patch
+================================================================================
+
+이 프로그램은 EA·Madden NFL과 무관한 비공식 팬 제작물입니다. 사용은 본인 책임입니다.
+게임 파일은 읽기만 하며, 게임 음성 데이터는 이 묶음에 들어 있지 않습니다.
+
+1. 제3자 한글 자막 도구 (사용 허락 받음)
+-------------------------------------------
+이 자막 프로그램의 일부 코드와 설계(중계 음성 특징 계산 방식, 게임 프로세스를 지켜보다가 자막을 켜는
+구조)는 다른 분이 만들어 공개한 "매든 27 한글 자막 도구"를 바탕으로 합니다.
+  - 작성자: 예이히밍 (커뮤니티 닉네임)
+  - 공유: 작성자가 커뮤니티 댓글로 자막 도구(설치 파일)를 공유(2026-12-15)
+  - 사용 허락: 같은 댓글에서 "필요하시다면 마음대로 사용해주세요"라고 허락했습니다(2026-12-15).
+  - 이 묶음에서 그 코드를 바탕으로 한 부분: kocap\features.py(소리 특징 함수, 이 묶음에서는 쓰이지 않는
+    코드), kocap\gamewatch.py(Madden27.exe 감시 방식). 표식을 읽는 부분(wmdetect, wmengine)과 자막 표시
+    (capstyle, overlay)는 이 프로젝트에서 새로 만든 것입니다.
+  - 한글 자막 표의 일부 용어(팀 이름 등)는 위 도구의 공개 용어 표를 참고했습니다.
+  좋은 도구를 공유하고 사용을 허락해 주신 예이히밍 님께 감사드립니다.
+
+2. 함께 들어 있는 오픈 소스 구성 요소
+-------------------------------------------
+  - Python 3.12 (Python Software Foundation License)            licenses\Python_LICENSE.txt
+  - PySide6 / Qt 6 / shiboken6 (GNU LGPL 3.0)                     licenses\LGPL-3.0.txt, licenses\GPL-3.0.txt (전문)
+        Qt 라이브러리는 동적 라이브러리(_internal\PySide6\*.dll, *.pyd)로 들어 있어 사용자가 같은 버전 계열의
+        다른 빌드로 바꿔 끼울 수 있습니다. Qt를 고치지 않았습니다.
+        소스: https://code.qt.io/ , https://download.qt.io/official_releases/QtForPython/
+  - numpy (BSD-3-Clause 외)                                      licenses\numpy_LICENSE.txt
+  - PyAudioWPatch (Apache-2.0; PortAudio, PyAudio 기반)           licenses\PyAudioWPatch_LICENSE.txt
+  - PyInstaller (GPL-2.0, 부트로더 예외 적용) - 실행 파일을 만드는 도구이며 결과물에는 GPL이 번지지 않습니다.
+
+3. 개인 정보
+-------------------------------------------
+이 프로그램은 인터넷에 접속하지 않으며 어떤 정보도 보내지 않습니다. 설정과 기록은 이 PC의
+%LOCALAPPDATA%\MaddenKR\ 아래에만 저장됩니다(logs 폴더의 기록 파일에는 자막으로 띄운 문장 번호가 남습니다).

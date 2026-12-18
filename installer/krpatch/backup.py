@@ -1,23 +1,22 @@
-"""Original-region backup store and the write journal.
+"""Original-bytes backup for text writes, content-addressed by the sha256 of the original (pre) bytes.
 
-backup_dir/
-  backup_index.json   {"format":1, "appid", "buildid", "patch", "regions": {"<id>": [file, foff, len, sha256]}}
-  data_000.bin ...    concatenated original regions (append-only per session, fsync'd before the index is replaced)
-  journal.json        present only while game files are being changed: {"op", "ids", "work", "patch", "started", "pid"}
-  journal.log         progress lines (informational)
-  installed.json      info about the last completed install"""
+<backup_dir>  (default %LOCALAPPDATA%\\MaddenKR\\backup)
+  backup_index.json   {"format": 2, "blobs": {"<sha256>": ["data_000.bin", offset, length]}, "meta": {...}}
+  data_000.bin ...    concatenated originals (one new file per install run; fsync'd before the index is replaced)
+
+Content addressing: a relocated write, a duplicate target and an alias copy all share one blob, and a re-install never
+stores the same original twice. Caption markers are not backed up (XOR again = original)."""
 import hashlib
 import json
 import os
-import time
 
 sha256 = lambda b: hashlib.sha256(b).hexdigest()
 
 
-def _atomic_json(path, obj):
+def _atomic_json(path, obj, indent=None):
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(obj, f, ensure_ascii=False, indent=0)
+        json.dump(obj, f, ensure_ascii=False, indent=indent, separators=(',', ':') if indent is None else None)
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, path)
@@ -27,7 +26,7 @@ class BackupError(Exception):
     pass
 
 
-class BackupStore:
+class BlobStore:
     def __init__(self, path):
         self.dir = path
         self.index_path = os.path.join(path, 'backup_index.json')
@@ -36,33 +35,41 @@ class BackupStore:
     @property
     def index(self):
         if self._idx is None:
+            idx = None
             if os.path.exists(self.index_path):
                 with open(self.index_path, encoding='utf-8') as f:
-                    self._idx = json.load(f)
-            else:
-                self._idx = {'format': 1, 'regions': {}}
+                    idx = json.load(f)
+                if idx.get('format') != 2:
+                    raise BackupError('backup index format %r is not supported' % idx.get('format'))
+            self._idx = idx or {'format': 2, 'blobs': {}, 'meta': {}}
         return self._idx
 
     def exists(self):
-        return os.path.exists(self.index_path)
+        return os.path.exists(self.index_path) and bool(self.index['blobs'])
 
-    def has(self, wid, sha):
-        e = self.index['regions'].get(str(wid))
-        return bool(e) and e[3] == sha and os.path.exists(os.path.join(self.dir, e[0]))
+    def has(self, sha):
+        e = self.index['blobs'].get(sha)
+        return bool(e) and os.path.exists(os.path.join(self.dir, e[0]))
 
-    def read(self, wid, sha=None):
-        e = self.index['regions'].get(str(wid))
+    def count(self):
+        return len(self.index['blobs'])
+
+    def total_bytes(self):
+        return sum(e[2] for e in self.index['blobs'].values())
+
+    def read(self, sha):
+        e = self.index['blobs'].get(sha)
         if not e:
-            raise BackupError('백업에 구역 %d 이(가) 없습니다' % wid)
+            raise BackupError('백업에 원본(%s…)이 없습니다' % sha[:12])
         with open(os.path.join(self.dir, e[0]), 'rb') as f:
             f.seek(e[1])
             b = f.read(e[2])
-        if len(b) != e[2] or sha256(b) != e[3] or (sha and sha != e[3]):
-            raise BackupError('백업 구역 %d 이(가) 손상되었습니다' % wid)
+        if len(b) != e[2] or sha256(b) != sha:
+            raise BackupError('백업 원본(%s…)이 손상되었습니다' % sha[:12])
         return b
 
-    def add(self, items, meta, progress=None):
-        """items: iterable of (wid, bytes, sha) -> one new data file; index updated atomically after fsync."""
+    def add(self, items, meta=None, progress=None):
+        """items: iterable of (sha, bytes); already stored shas are skipped. -> bytes added"""
         os.makedirs(self.dir, exist_ok=True)
         n = 0
         while os.path.exists(os.path.join(self.dir, 'data_%03d.bin' % n)):
@@ -72,82 +79,43 @@ class BackupStore:
         new = {}
         pos = 0
         with open(path, 'wb') as f:
-            for i, (wid, b, sha) in enumerate(items):
+            for i, (sha, b) in enumerate(items):
+                if sha in new or self.has(sha):
+                    continue
                 if sha256(b) != sha:
-                    raise BackupError('백업할 원본 구역 %d 해시 불일치' % wid)
+                    raise BackupError('백업할 원본의 해시가 맞지 않습니다(%s…)' % sha[:12])
                 f.write(b)
-                new[str(wid)] = [name, pos, len(b), sha]
+                new[sha] = [name, pos, len(b)]
                 pos += len(b)
                 if progress:
-                    progress(i + 1)
+                    progress(len(new))
             f.flush()
             os.fsync(f.fileno())
         if not new:
             os.remove(path)
             return 0
         idx = self.index
-        idx.update({k: v for k, v in meta.items()})
-        idx['regions'].update(new)
+        idx['blobs'].update(new)
+        if meta:
+            idx.setdefault('meta', {}).update(meta)
         _atomic_json(self.index_path, idx)
         return pos
 
-    def verify(self, ids_sha):
-        """[(wid, sha)] -> list of bad wids (reads every byte)"""
+    def verify(self, shas):
+        """-> [bad sha] (reads every byte)"""
         bad = []
-        for wid, sha in ids_sha:
+        for s in shas:
             try:
-                self.read(wid, sha)
+                self.read(s)
             except (BackupError, OSError):
-                bad.append(wid)
+                bad.append(s)
         return bad
 
     def remove(self):
+        """delete the whole store (after a complete uninstall)."""
         if not os.path.isdir(self.dir):
             return
         for fn in os.listdir(self.dir):
-            if fn.startswith('data_') and fn.endswith('.bin') or fn in ('backup_index.json', 'installed.json'):
+            if (fn.startswith('data_') and fn.endswith('.bin')) or fn in ('backup_index.json', 'backup_index.json.tmp'):
                 os.remove(os.path.join(self.dir, fn))
         self._idx = None
-
-
-class Journal:
-    def __init__(self, backup_dir):
-        self.dir = backup_dir
-        self.path = os.path.join(backup_dir, 'journal.json')
-        self.log_path = os.path.join(backup_dir, 'journal.log')
-        self._log = None
-
-    def load(self):
-        if not os.path.exists(self.path):
-            return None
-        with open(self.path, encoding='utf-8') as f:
-            return json.load(f)
-
-    def begin(self, op, ids, **extra):
-        os.makedirs(self.dir, exist_ok=True)
-        d = dict(op=op, ids=list(ids), started=time.strftime('%Y-%m-%d %H:%M:%S'), pid=os.getpid())
-        d.update(extra)
-        _atomic_json(self.path, d)
-        self._log = open(self.log_path, 'a', encoding='utf-8')
-        self._log.write('%s begin %s %d\n' % (d['started'], op, len(d['ids'])))
-        return d
-
-    def reopen(self, why):
-        self._log = open(self.log_path, 'a', encoding='utf-8')
-        self._log.write('%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), why))
-
-    def note(self, text):
-        if self._log:
-            self._log.write(text + '\n')
-
-    def flush(self):
-        if self._log:
-            self._log.flush()
-
-    def end(self, status='done'):
-        if self._log:
-            self._log.write('%s end %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), status))
-            self._log.close()
-            self._log = None
-        if os.path.exists(self.path):
-            os.remove(self.path)

@@ -26,9 +26,11 @@ class Oodle:
         self._c, self._d, self._gd = c, d, g
 
     def compress(self, data, params):
-        """params = [kind, level, sst, mml]; kind 'p' = NULL options pointer, 'o' = default options with overrides
-        (spaceSpeedTradeoffBytes at +24, minMatchLen at +4)."""
-        kind, level, sst, mml = params
+        """params = [kind, level, sst, mml] or KRP2 [kind, level, sst, mml, dictionarySize, matchTableSizeLog2];
+        kind 'p' = NULL options pointer, 'o' = default options with overrides (spaceSpeedTradeoffBytes at +24,
+        minMatchLen at +4, dictionarySize at +20, matchTableSizeLog2 at +44). Same as make_krp2.patch_oodle (W3)."""
+        kind, level, sst, mml = params[:4]
+        dsz, mts = (list(params[4:6]) + [None, None])[:2]      # KRP2: optional dictionarySize, matchTableSizeLog2
         out = ctypes.create_string_buffer(len(data) + 65536)
         if kind == 'p':
             n = self._c(COMPRESSOR_KRAKEN, data, len(data), out, level, None, None, None, None, 0)
@@ -39,6 +41,10 @@ class Oodle:
                 struct.pack_into('<i', opts, 24, sst)
             if mml is not None:
                 struct.pack_into('<i', opts, 4, mml)
+            if dsz is not None:
+                struct.pack_into('<i', opts, 20, dsz)
+            if mts is not None:
+                struct.pack_into('<i', opts, 44, mts)
             n = self._c(COMPRESSOR_KRAKEN, data, len(data), out, level, ctypes.addressof(opts), None, None, None, 0)
         if n <= 0:
             raise RuntimeError('Oodle compress failed (%d)' % n)
