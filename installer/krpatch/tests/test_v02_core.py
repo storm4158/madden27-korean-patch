@@ -504,7 +504,7 @@ class TestRelocation(GameCase):
         shutil.rmtree(os.path.join(self.sr, 'state'))
         r2 = self.patcher().scan(components=('text',))
         # these results keep the original's first 12 bytes, so the anchor search finds them as 'post' even without
-        # the state file (a result that changes the first bytes would need the state file: see REPORT_W1)
+        # the state file (a result that changes the first bytes would need the state file: see the development notes)
         self.assertEqual(r2['text']['already'], 13)
         self.assertGreater(r2['text']['scan_stats']['search'] + r2['text']['scan_stats']['delta'], 0)
 

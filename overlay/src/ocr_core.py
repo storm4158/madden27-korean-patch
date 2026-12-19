@@ -3,7 +3,7 @@
 - 엔진 선택: 설정의 ocr_lang 순서대로 시도합니다. 기본값 ["en-US", "en", "*"]이라
   영어(en-US) OCR 엔진이 설치되면 자동으로 그것을 쓰고, 없으면 사용자 프로필 언어(지금은 ko)로 돌아갑니다.
 - 입력 이미지는 ocr_width(기본 2560) 폭으로 줄여서 읽습니다. 5120 원본보다 2560이 더 잘 읽혔습니다
-  (qa/SERVER_TEXT_OPTIONS.md 3.1: 정확 86% 대 69%).
+  (개발 중 비교: 정확 86% 대 69%).
 - 결과 좌표는 원본 이미지(화면) 픽셀 기준으로 되돌려 줍니다.
 - 보조 엔진(설정 ocr_secondary, 기본 ["ko"]): 주 엔진(en-US)과 다른 언어 엔진이 설치돼 있으면 한 번 더 읽어 합칩니다.
   * 주 엔진 줄과 겹치지 않는 보조 엔진 줄만 더합니다(en 엔진이 한글 섞인 줄을 통째로 버리는 경우 보충:
@@ -19,10 +19,14 @@
   * 녹화 96장 비교(색 그대로 대비): 매칭 390개 중 빠짐 5·늘어남 18. 늘어난 것은 실제 화면에 있는 경기 중 배너
     (Stiff Arm!·Broken Tackle·First Down!·Good Route Running 등)·플레이콜 열 → 빨강 바탕 흰 글자를 더 잘 읽음.
     빠진 것은 같은 문구가 다른 줄 묶음으로 잡힌 것 2, 플레이콜 숫자 줄 3('7회 사용 | 평균 9.6야드'). ocr_gray=false면 예전 그대로.
+- OV16(2026-12-19) 기울기 보정: Windows OCR이 화면 사선 때문에 text_angle ≠ 0을 내면 낱말 좌표가 '돌린 그림' 기준으로
+  옵니다. 비트맵 중심 기준으로 각도만큼 되돌려(deskew_rect) 화면 좌표로 씁니다. 녹화 1초 표본의 약 8%에서 발생,
+  어긋남 최대 314px → 보정 뒤 0~1px(개발용 시험).
 """
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 import re
 import threading
@@ -168,6 +172,7 @@ class Ocr:
         self.ocr_width = ocr_width
         self.gray = gray
         self.last_ms = 0
+        self.last_angle = 0.0                 # OV16: 주 엔진이 마지막으로 낸 text_angle(도)
         self._tl = threading.local()          # 스레드마다 asyncio 루프(OV14)
         self._lock = threading.Lock()
         self.parallel = parallel
@@ -251,12 +256,64 @@ class Ocr:
     def _run(self, engine, bmp, scale, offset, tag) -> list[Line]:
         res = self._loop_here().run_until_complete(engine.recognize_async(bmp))
         ox, oy = offset
+        ang = text_angle_of(res)
+        if tag == self.lang:
+            self.last_angle = ang
+        W, H = bmp.pixel_width, bmp.pixel_height
         out = []
         for ln in res.lines:
             ws = []
             for w in ln.words:
                 r = w.bounding_rect
-                ws.append(Word(w.text, r.x * scale + ox, r.y * scale + oy, r.width * scale, r.height * scale))
+                x, y, ww, hh = deskew_rect(r.x, r.y, r.width, r.height, ang, W, H)
+                ws.append(Word(w.text, x * scale + ox, y * scale + oy, ww * scale, hh * scale))
             if ws:
                 out.append(Line(ln.text, ws, tag))
         return out
+
+
+ANGLE_EPS = 0.05          # 도. Windows OCR은 0.1° 단위로 냄
+
+
+def text_angle_of(res) -> float:
+    """OcrResult.text_angle(IReference<double> 또는 None)을 float로."""
+    a = getattr(res, "text_angle", None)
+    if a is None:
+        return 0.0
+    a = getattr(a, "value", a)
+    try:
+        return float(a or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def deskew_rect(x: float, y: float, w: float, h: float, angle: float, bw: float, bh: float):
+    """OV16 A1: OCR 기울기 보정.
+
+    Windows OCR은 화면에 사선(경기장 줄·흰 바닥 경계 등)이 있으면 글이 기울었다고 보고 text_angle(도)을 내며,
+    이때 낱말 좌표를 '그림을 그 각도만큼 똑바로 돌린 좌표계'로 돌려줍니다. 회전 중심은 OCR에 넣은 비트맵의
+    중심(bw/2, bh/2)입니다(전체 화면·부분 조각 모두 확인, 실제 경기 녹화의 에이전트 장면에서 오차 0~1px).
+    낱말 중심을 그 각도만큼 되돌리고, 기울어진 글을 감싼 상자(가로·세로가 부푼 상자)에서 원래 가로·세로를 풉니다.
+    입력·출력 좌표는 비트맵 픽셀 기준(배율·offset 적용 전)."""
+    if abs(angle) < ANGLE_EPS:
+        return x, y, w, h
+    th = math.radians(angle)
+    c, s = math.cos(th), math.sin(th)
+    cx, cy = bw / 2.0, bh / 2.0
+    px, py = x + w / 2.0 - cx, y + h / 2.0 - cy
+    rx = px * c - py * s + cx
+    ry = px * s + py * c + cy
+    # 감싼 상자 W = w·c + h·|s|, H = w·|s| + h·c 를 w, h에 대해 풂(각도가 크거나 값이 이상하면 보고된 크기 유지)
+    sa, ca = abs(s), abs(c)
+    det = ca * ca - sa * sa
+    nw, nh = w, h
+    if det > 0.3:
+        tw = (w * ca - h * sa) / det
+        th_ = (h * ca - w * sa) / det
+        if tw >= 0.6 * w:
+            nw = tw
+        if th_ >= 0.45 * h:
+            nh = th_
+        elif th_ > 0:          # 긴 줄: 세로 대부분이 기울기 탓 → 지나치게 줄지 않게 아래 한계
+            nh = 0.45 * h
+    return rx - nw / 2.0, ry - nh / 2.0, nw, nh

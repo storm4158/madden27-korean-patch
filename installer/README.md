@@ -22,6 +22,7 @@
 | `gui.py` | 설치 화면 (tkinter): 시작 → 구성 요소 → 훑기 결과 → 진행 → 결과, 제거. 버전은 `APP_VERSION` 한 줄 |
 | `MaddenKR_Setup.spec` | PyInstaller 설정 (폴더형, 관리자 권한 요청, 콘솔 없음) |
 | `build_release.py` | exe 빌드 + 데이터·문서 묶기 + 금지 문자열 검사 + 배포 zip + 해시 |
+| `../assets/MaddenKR.ico` | 설치기 exe·설치 창·바로가기 아이콘 (`MaddenKR_Setup.spec`이 가리킴) |
 | `release_files/` | 배포 폴더에 들어가는 `README.txt`, `NOTICE.txt`, `NOTICE_captions.txt`, `licenses/` |
 
 ## 시험

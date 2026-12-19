@@ -1,6 +1,6 @@
 """krpatch - Madden NFL 27 한글 패치 v0.2 설치 핵심 라이브러리 (화면 없음).
 
-공개 API (화면 W6이 쓰는 것) - 자세한 설명: REPORT_W1.md
+공개 API (화면 W6이 쓰는 것) - 자세한 설명: the development notes
     Patcher(data_dir=None, krp_path=None, wmx_path=None, game_dir=None, state_root=None, jobs=None,
             on_progress=None, on_log=None, cancel=None)
         .info() .locate() .check(write=True, components=('text','captions')) .recover() .status()

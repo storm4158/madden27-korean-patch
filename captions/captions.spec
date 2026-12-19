@@ -48,5 +48,5 @@ a.binaries = [b for b in a.binaries if not _drop(b[0])]
 a.datas = [d for d in a.datas if not _drop(d[0])]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='MaddenKR_Captions', debug=False, bootloader_ignore_signals=False,
-          strip=False, upx=False, console=False, version=os.path.join(HERE, 'version_captions.txt'))
+          strip=False, upx=False, console=False, icon=os.path.join(HERE, '..', 'assets', 'MaddenKR.ico'), version=os.path.join(HERE, 'version_captions.txt'))
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='captions')

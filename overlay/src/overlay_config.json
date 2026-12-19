@@ -179,6 +179,15 @@
     ],
     "band": 0.1
   },
+  "_big_titles_설명": "OV16(12-19) A4: max_line_height보다 크고 max_height 이하인 큰 제목 줄('DEEP ZONE DEFENSE')은 줄 전체가 한 줄로 사전 label과 점수 min_score 이상, 사전 키 min_letters자 이상일 때만 덮음. bottom_band_only 항목과 exclude_regex(전광판·큰 띠 문구: TOUCHDOWN 등)는 큰 글자로는 덮지 않음 = 큰 TOUCHDOWN 띠는 영어 유지(사용자 결정). 큰 줄은 unknown에 안 쌓음",
+  "big_titles": {
+    "enabled": true,
+    "max_height": 0.12,
+    "min_score": 0.95,
+    "min_letters": 10,
+    "exclude_regex": "touchdown|timeout|first ?down|field ?goal|interception|fumble|turnover|penalty|noise|safety|two.?point|extra ?point",
+    "exclude_ids": []
+  },
   "hotkeys": {
     "toggle": "ctrl+alt+K",
     "scan": "ctrl+alt+T",

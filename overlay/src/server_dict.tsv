@@ -178,7 +178,7 @@ S176	Spend a Skill Point	스킬 포인트 사용	label	J·T
 S177	Rush for a First Down	달려서 퍼스트 다운(10야드 전진) 따내기	label	J
 S178	First Win	첫 승리	label	J
 S179	New input connected	새 입력 장치 연결됨	sentence	J(판정 6, 게임 밖 알림 추정)
-S180	View players with upgrades available	업그레이드할 선수 보기	sentence	J(판정 6) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2)
+S180	View players with upgrades available	업그레이드할 선수 보기	sentence	J(판정 6) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2)
 S181	HEIGHT	키	label	I(판정 6)
 S182	WEIGHT	체중	label	I(판정 6) / NAME(게임 데이터 표기)
 S183	Spin Move	스핀	label	I 능력치(판정 2). 용어집: 능력치 이름은 스핀
@@ -266,7 +266,7 @@ S264	MY DIVISION	내 지구	label	J(판정 1)
 S265	Preseason Week {n}	프리시즌 {n}주차	template	J(판정 4)
 S266	PRESEASON WEEK {n}	프리시즌 {n}주차	template	J(판정 2)
 S267	{n}: WEEK {n2}	{n}시즌 {n2}주차	template	J(판정 4) 주간 허브
-S268	{team} WEEK	{team}전 주간	template	J(판정 4) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2)
+S268	{team} WEEK	{team}전 주간	template	J(판정 4) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2)
 S269	This week's matchup is against the {team}. Their top player is {n} OVR {name}.	이번 주 상대는 {team}! 상대 최고 선수는 {n} OVR {name}	template	J(판정 4) / NAT
 S270	UPGRADES AVAILABLE FOR {team} PLAYERS	{team} 선수 업그레이드 가능	template	J(판정 4)
 S271	OVERVIEW	개요	label	J(판정 2)
@@ -398,7 +398,7 @@ S396	Looks like they are going for the onside kick. Recover it!	상대가 온사
 S397	Big Onside Kick! We need to recover this.	온사이드 킥이다! 꼭 잡아라.	sentence	추정 PTM 상황 문장(ebxnew ko_full) / NAT
 S398	Overtime Alert! We need a score.	연장전이다! 득점해라.	sentence	추정 PTM 상황 문장(ebxnew ko_full) / NAT
 S399	Get better field position with a big return on this punt.	펀트를 길게 리턴해 좋은 위치를 잡아라.	sentence	추정 PTM 상황 문장(ebxnew ko_full) / NAT
-S400	Red Zone Alert! Take advantage of the field position and get some points.	레드존이다! 기회를 살려 점수를 내라.	sentence	L PTM 상황 문장(ebxnew ko_full). 레드존=상대 엔드존 앞 20야드 안 / NAT
+S400	Red Zone Alert! Take advantage of the field position and get some points.	득점권이에요! 기회를 살려 점수를 내세요.	sentence	L PTM 상황 문장(ebxnew ko_full). 레드존=상대 엔드존 앞 20야드 안 / NAT / OV16 득점권 통일·해요체
 S401	Your defense needs your help. Let's get tough and keep them from the end zone!	수비가 위기다. 버텨서 엔드존을 지켜라!	sentence	추정 PTM 상황 문장(ebxnew ko_full) / NAT
 S402	3rd Down Alert! Take control and keep the drive alive.	3다운이다! 직접 나서 공격을 이어가라.	sentence	L PTM 상황 문장(ebxnew ko_full) / NAT
 S403	Big 3rd Down. Make the stop.	3다운이다! 막아라.	sentence	L PTM 상황 문장(ebxnew ko_full) / NAT
@@ -469,7 +469,7 @@ S467	Pitch Party - Party Hard	피치 - 신나게	label	L 미니게임 이름(ski
 S468	Option Attack	옵션 공격	label	L 미니게임 이름(skilltr)
 S469	WR Battle	와이드 리시버(WR) 대결	label	L 미니게임 이름(skilltr)
 S470	WR Battle - On The Move	와이드 리시버(WR) 대결 - 이동 중	label	L 미니게임 이름(skilltr)
-S471	WR Battle - Red Zone Attack	와이드 리시버(WR) 대결 - 레드존	label	L 미니게임 이름(skilltr)
+S471	WR Battle - Red Zone Attack	와이드 리시버(WR) 대결 - 득점권	label	L 미니게임 이름(skilltr) / OV16 득점권 통일
 S472	Backfield Survival	백필드 생존	label	L 미니게임 이름(skilltr)
 S473	Backfield Survival - Home Base	백필드 생존 - 본거지	label	L 미니게임 이름(skilltr)
 S474	Backfield Survival - Dance Party	백필드 생존 - 댄스 파티	label	L 미니게임 이름(skilltr)
@@ -480,7 +480,7 @@ S478	Chase and Tackle - Double Trouble	추격 태클 - 2인 돌파	label	추정 
 S479	Coverage Skeleton	수비 7대7	label	추정 미니게임 이름(skilltr)
 S480	Coverage Skeleton - Understaffed	수비 7대7 - 인원 부족	label	추정 미니게임 이름(skilltr)
 S481	DB Battle	디펜시브 백(DB) 대결	label	추정 미니게임 이름(skilltr)
-S482	DB Battle - Red Zone Defense	디펜시브 백(DB) 대결 - 레드존 수비	label	추정 미니게임 이름(skilltr)
+S482	DB Battle - Red Zone Defense	디펜시브 백(DB) 대결 - 득점권 수비	label	추정 미니게임 이름(skilltr) / OV16 득점권 통일
 S483	Trench Battle	라인 대결	label	추정 미니게임 이름(skilltr)
 S484	Trench Battle - The Long Hall	라인 대결 - 긴 길	label	추정 미니게임 이름(skilltr)
 S485	Coffin Corner	코핀 코너	label	추정 미니게임 이름(skilltr, 스페셜 팀 탭)
@@ -505,7 +505,7 @@ S503	Surviving might be a little harder in this version of Scramble Survive...bu
 S504	It's do or die. Can you pull off a lateral miracle? Score as much as you can by pitching it to your teammates behind you.	이번이 마지막 기회예요. 뒤따르는 동료에게 공을 넘기며 최대한 득점하세요.	sentence	L 미니게임 긴 설명(skilltr) / NAT
 S505	Just like normal pitch party, but it looks like someone invited more people this time.	평소 피치와 같지만 이번엔 수비가 더 많아요.	sentence	L 미니게임 긴 설명(skilltr) / NAT / JUDGE
 S506	Wipe away the tears of nostalgia, take control of the Running Back, and score as many touchdowns as possible.	추억에 젖는 건 잠시 접고, 러닝백으로 터치다운을 최대한 많이 올리세요.	sentence	L 미니게임 긴 설명(skilltr) / NAT
-S507	This version of Rushing Attack puts you in the Red Zone. Oh, also the field is narrowed and there are spinning hazards that might knock you down. Try to be careful.	이번 러싱 공격은 레드존에서 해요. 필드는 좁고 넘어뜨리는 회전 장애물도 있으니 조심하세요.	sentence	L 미니게임 긴 설명(skilltr) / NAT
+S507	This version of Rushing Attack puts you in the Red Zone. Oh, also the field is narrowed and there are spinning hazards that might knock you down. Try to be careful.	이번 러싱 공격은 득점권에서 해요. 필드는 좁고 넘어뜨리는 회전 장애물도 있으니 조심하세요.	sentence	L 미니게임 긴 설명(skilltr) / NAT / OV16 득점권 통일
 S508	Just like normal Rushing Attack, except more defenders are out to get you. No rest for the weary.	러싱 공격과 같지만 수비수가 더 많아요. 쉴 틈이 없어요.	sentence	L 미니게임 긴 설명(skilltr) / NAT
 S509	It's always good to have options. Read your keys and score as many touchdowns as possible using only option plays.	옵션 플레이만으로 수비를 읽고 최대한 많이 득점하세요.	sentence	L 미니게임 긴 설명(skilltr)
 S510	Step into the shoes of a WR, break your defender's ankles, and catch the ball in the Hot Spots to earn points.	와이드 리시버(WR)가 되어 수비수를 제치고, 표시된 지점에서 공을 잡아 점수를 얻으세요.	sentence	L 미니게임 긴 설명(skilltr) / NAT
@@ -534,7 +534,7 @@ S532	MINI GAME SELECTION	미니 게임 선택	label	L 미니게임 결과 화면
 S533	EXIT TO MAIN MENU	메인 메뉴로 나가기	label	L 미니게임 결과 화면(master)
 S534	QUIT MINI GAMES	미니 게임 종료	label	L 미니게임 종료 팝업(번역 표에 없음, 판정 b)
 S535	Are you sure you want to quit Mini Games?	미니 게임을 끝낼까요?	sentence	L 미니게임 종료 팝업(판정 b) / NAT
-S536	ADVANCING TO NEXT WEEK	다음 주로	label	L 프랜차이즈 주차 진행(league#40에 Next Week 없음, 판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2)
+S536	ADVANCING TO NEXT WEEK	다음 주로	label	L 프랜차이즈 주차 진행(league#40에 Next Week 없음, 판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2)
 S537	Simulating {n} Regular Season Week {n2}	{n} 정규 시즌 {n2}주차 시뮬레이션 중	template	L 주차 진행(판정 b). 전에는 S265가 'Season Week 1'만 잘못 덮음
 S538	Simulating {n} Preseason Week {n2}	{n} 프리시즌 {n2}주차 시뮬레이션 중	template	추정(같은 틀)
 S539	PLAY SEASON GAME	시즌 경기 플레이	label	L 경기일 버튼(master, exe 쪽 영어)
@@ -545,24 +545,24 @@ S543	WEEK {n} VS {team}	{n}주차 vs {team}	template	L 주간 허브·저장 카
 S544	SCOUT COLLEGE PLAYERS	대학 선수 평가	label	L 주간 허브 카드 제목(tuning#123 ActionItemTitle 번역 행 없음, 판정 b) / 카드 두 줄 제목: 띄어 쓰면 두 줄로 커져 아래 한글 설명을 덮어 붙여 씀(OV2) / M3 '대학 선수 평가'(데이터 수정 예정 표기)를 붙여 씀: 띄어 쓰면 두 줄 카드에서 아래 한글 설명을 덮음(OV2) / NAME(게임 데이터 표기)
 S545	UNLOCKS	해금 항목	label	L 코치 진행도 창
 S546	FRANCHISE POINTS	프랜차이즈 포인트	label	L(master)
-S547	SKILL POINTS AVAILABLE	사용 가능한 스킬 포인트	label	L 선수 강화(master 'Skill Points Available', 판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAME(게임 데이터 표기)
-S548	SKILL POINT AVAILABLE	스킬 포인트 사용 가능	label	L 선수 강화(단수형, 판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2)
+S547	SKILL POINTS AVAILABLE	사용 가능한 스킬 포인트	label	L 선수 강화(master 'Skill Points Available', 판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAME(게임 데이터 표기)
+S548	SKILL POINT AVAILABLE	스킬 포인트 사용 가능	label	L 선수 강화(단수형, 판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2)
 S549	PROGRESSION HISTORY	성장 기록	label	L 슈퍼스타 탭(master)
 S550	TRAITS	특성	label	L 슈퍼스타 탭(master)
-S551	NEW ABILITY UNLOCKED!	새 능력 해금!	label	L 알림 토스트(판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAT
+S551	NEW ABILITY UNLOCKED!	새 능력 해금!	label	L 알림 토스트(판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAT
 S552	NEW ABILITY	새 능력	label	L 알림 토스트(master)
-S553	{n} players were upgraded.	선수 {n}명 업그레이드 완료	template	L 알림 토스트(판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAT
-S554	players were upgraded.	선수 업그레이드 완료	sentence	L 알림 토스트(숫자를 OCR이 따로 읽을 때) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAT
+S553	{n} players were upgraded.	선수 {n}명 업그레이드 완료	template	L 알림 토스트(판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAT
+S554	players were upgraded.	선수 업그레이드 완료	sentence	L 알림 토스트(숫자를 OCR이 따로 읽을 때) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAT
 S555	{name} - View player card	{name} - 선수 카드 보기	template	L 알림 토스트
-S556	GAME COMPLETED	경기 종료	label	L 알림 센터(판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2)
-S557	WIN! {team} vs {team2}. Final: {v}	승리! {team} 대 {team2}, 최종 점수 {v}	template	L 알림 센터(판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAT
-S558	WIN! {team} vs {team2}. Final:	승리! {team} 대 {team2}, 최종 점수	template	L 알림 센터(점수를 따로 읽을 때) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAT
-S559	LOSS! {team} vs {team2}. Final: {v}	패배! {team} 대 {team2}, 최종 점수 {v}	template	추정(같은 틀) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAT
+S556	GAME COMPLETED	경기 종료	label	L 알림 센터(판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2)
+S557	WIN! {team} vs {team2}. Final: {v}	승리! {team} 대 {team2}, 최종 점수 {v}	template	L 알림 센터(판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAT
+S558	WIN! {team} vs {team2}. Final:	승리! {team} 대 {team2}, 최종 점수	template	L 알림 센터(점수를 따로 읽을 때) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAT
+S559	LOSS! {team} vs {team2}. Final: {v}	패배! {team} 대 {team2}, 최종 점수 {v}	template	추정(같은 틀) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAT
 S560	NOTIFICATIONS	알림	label	L 알림 센터(master)
 S561	MUT TEAM STORE	MUT 팀 상점	label	L 알림 센터
 S562	SCORE ALERT	득점 알림	label	L 하단 티커(ebx_hud 번역 있는데 화면 영어, 판정 b)
-S563	GOAL UPDATE	목표 진행	label	L 하단 티커(판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2)
-S564	MILESTONE	기록 달성	label	L 하단 티커 / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2) / NAT
+S563	GOAL UPDATE	목표 진행	label	L 하단 티커(판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2)
+S564	MILESTONE	기록 달성	label	L 하단 티커 / M3 후보(내부 후보 목록) 표기로 맞춤(OV2) / NAT
 S565	{name}: {n}/{n2} Rushing Touchdowns	{name}: 러싱 터치다운 {n}/{n2}	template	L 하단 티커 기록 달성 문장
 S566	{name}: {n}/{n2} Tackles For Loss	{name}: 손실 태클 {n}/{n2}	template	L 하단 티커(손실 태클=공격을 뒤로 밀어낸 태클)
 S567	{name}: {n}/{n2} Rushing Yards	{name}: 러싱 {n}/{n2}야드	template	추정(같은 틀)
@@ -575,7 +575,7 @@ S573	{name}: {n}/{n2} Interceptions	{name}: 인터셉트 {n}/{n2}	template	추�
 S574	{name}: {n}/{n2} Tackles	{name}: 태클 {n}/{n2}	template	추정(같은 틀)
 S575	Rushing Touchdowns	러싱 터치다운	label	L 하단 티커(전에는 S347 '달려서 터치다운!'이 0.88로 잘못 붙음)
 S576	Tackles For Loss	손실 태클	label	L 하단 티커
-S577	DEFENSIVE COVERAGE AUTO-FLIPPED	수비 커버리지 자동 반전	label	L 경기 중 알림(판정 b) / M3 후보(qa\TESTM_audit\M3_overlay_candidates.tsv) 표기로 맞춤(OV2)
+S577	DEFENSIVE COVERAGE AUTO-FLIPPED	수비 커버리지 자동 반전	label	L 경기 중 알림(판정 b) / M3 후보(내부 후보 목록) 표기로 맞춤(OV2)
 S578	Fearmonger {code} #{n}	피어몽거 {code} #{n}	template	L 목표 추적(tuning#114 번역 재사용, 서버 덮어쓰기 의심)
 S579	Shutdown {code} #{n}	셧다운 {code} #{n}	template	L 목표 추적(tuning 번역 재사용)
 S580	Fearmonger {code}	피어몽거 {code}	template	L 목표 추적(번호를 OCR이 못 읽을 때)
@@ -647,7 +647,7 @@ S646	IMPROVISER	IMPROVISER	ignore	L QB 아키타입(영어 유지)
 S647	SUPER BOWL CHAMPIONS	SUPER BOWL CHAMPIONS	ignore	L 경기장 장식 현수막
 S648	Battle	대결	label	L 미니게임 카드(OCR이 앞의 WR을 따로 못 읽을 때. 'WR 대결'이 덮여 WR이 겹치던 것 막음)
 S649	Battle - On The Move	대결 - 이동 중	label	L 미니게임 카드(같은 이유)
-S650	Battle - Red Zone Attack	대결 - 레드존	label	L 미니게임 카드(같은 이유)
+S650	Battle - Red Zone Attack	대결 - 득점권	label	L 미니게임 카드(같은 이유) / OV16 득점권 통일
 S651	READY	준비	label	L 미니게임 시작 신호(master OSDK 준비, 짧은 칸)
 S652	ACCEPT	수락	label	L(ebx_hud ACCEPT=수락)
 S654	{name} pass to {name2} for {n} yds.	{name} → {name2} 패스, {n}야드 전진.	template	L 중계 배너
@@ -910,8 +910,8 @@ S910	TOTAL YARDS GAINED	총 전진 야드	label	O4 [대문자] 경기 후 팀 �
 S911	THIRD DOWN CONVERSIONS	3다운 성공	label	O4 [대문자] 경기 후 팀 기록(3번째 공격에서 퍼스트 다운 성공)
 S912	FOURTH DOWN CONVERSIONS	4다운 성공	label	O4 [대문자] 경기 후 팀 기록
 S913	TWO POINT CONVERSIONS	2점 컨버전 성공	label	O4 [대문자] 경기 후 팀 기록
-S914	RED ZONE OFF PERCENTAGE	레드존 공격 득점률	label	O4 [대문자] 경기 후 팀 기록
-S915	RED ZONE OFF TD	레드존 공격 TD	label	O4 [대문자] 경기 후 팀 기록
+S914	RED ZONE OFF PERCENTAGE	득점권 공격 득점률	label	O4 [대문자] 경기 후 팀 기록 / OV16 득점권 통일
+S915	RED ZONE OFF TD	득점권 공격 TD	label	O4 [대문자] 경기 후 팀 기록 / OV16 득점권 통일
 S916	Medium Rush	중간 질주	label	O4 플레이 평가 배너(Long/Short Rush=긴/짧은 질주와 같은 틀)
 S917	BLOCK WIN	블록 승리	label	O4 [대문자] 플레이 평가 배너(skilltr Block Win=블록 승리)
 S918	PANCAKE BLOCK!	상대를 눕힌 블록!	label	O4 [대문자] 플레이 평가 배너(skilltr Pancake=눕히기)
@@ -1239,7 +1239,7 @@ S1239	{n} CALLS | {d} AVG YD	{n}회 사용 | 평균 {d}야드	template	O5 [정�
 S1240	CALL | {d} YDS	회 사용 | 평균 {d}야드	template	O5 [정확] 같은 기록(앞 개수 누락)
 S1241	CALLS | {d} AVG YD	회 사용 | 평균 {d}야드	template	O5 [정확] 같은 기록(앞 개수 누락)
 S1242	JUMP CUT	점프 컷	label	O5 [대문자] 미니 게임(S_tuning Jump Cut)
-S1243	JUMP CUT - RED ZONE	점프 컷 - 레드존	label	O5 미니 게임
+S1243	JUMP CUT - RED ZONE	점프 컷 - 득점권	label	O5 미니 게임 / OV16 득점권 통일
 S1244	JUMP CUT - LONG DISTANCE	점프 컷 - 장거리	label	O5 미니 게임
 S1245	Play games with Oakley gear equipped and complete Oakley Brand	Oakley 장비를 착용하고 경기를 뛰며 Oakley 브랜드 퀘스트를 완료해	sentence	O5 두 줄 설명 첫 줄(S1004와 같은 방식, 다음 줄 S1005 'to progress and earn more rewards' 추정)
 S1246	Plays Available	플레이 사용 가능	label	O5 같은 보상(앞 숫자를 OCR이 놓칠 때, 'All Plays Available'로 잘못 붙지 않게)
@@ -1845,7 +1845,7 @@ S1848	Your team has improved blocking	우리 팀 블로킹이 좋아져요	sente
 S1849	Opposition's best DB and best D-Lineman have decreased Awareness	상대 최고 디펜시브 백(DB)·최고 수비 라인 선수 인지력이 떨어져요	sentence	O9 경기 보정 효과(theme_en #440) / O12 고침
 S1850	Opposing team has increased Tackle and Hit Power	상대 팀 태클·히트 파워가 좋아져요	sentence	O9 경기 보정 효과(theme_en #441)
 S1851	Opposing team has increased Strength and Pursuit	상대 팀 근력·추격이 좋아져요	sentence	O9 경기 보정 효과(theme_en #442)
-S1852	Teams that play a lot of deep zones are susceptible to the underneath game. This is your chance to shine.	깊은 지역 방어을 많이 쓰는 팀은 짧은 패스 공략에 약해요. 빛날 기회예요.	sentence	O9 테마 설명(theme_en #443, 데이터 번역을 해요체·쉬운 말로)
+S1852	Teams that play a lot of deep zones are susceptible to the underneath game. This is your chance to shine.	깊은 지역 방어를 많이 쓰는 팀은 짧은 패스 공략에 약해요. 빛날 기회예요.	sentence	O9 테마 설명(theme_en #443, 데이터 번역을 해요체·쉬운 말로) / OV16 조사
 S1853	Opponent calls Drop Coverage frequently	상대가 뒤로 물러서는 수비(드롭 커버리지)를 자주 써요	sentence	O9 경기 보정 효과(theme_en #444)
 S1854	Opposing CBs have increased Zone Coverage	상대 코너백(CB) 지역 방어가 좋아져요	sentence	O9 경기 보정 효과(theme_en #445)
 S1855	DEEP ZONE DEFENSE	깊은 지역 방어	label	O9 [대문자] 테마 이름(theme_en #446)
@@ -2490,7 +2490,7 @@ S2493	This is a twitchy defense, known for swarming ball carriers. Outrun them w
 S2494	Great receivers have incredible footwork. From precise routes to the ability to make highlight catches with two feet inbounds.	위대한 리시버는 놀라운 발놀림을 지녔어요. 정교한 루트부터 두 발을 라인 안에 둔 하이라이트 캐치까지 말이죠.	sentence	O9 테마 설명(theme_en #1183, 데이터 번역을 해요체·쉬운 말로)
 S2495	TWINKLE TOES	춤추는 발끝	label	O9 [대문자] 테마 이름(theme_en #1184)
 S2496	Your presence was part of the game plan this week, and coach has asked you to be aggressive.	이번 주 게임 플랜에는 맡을 역할이 들어 있으며, 감독은 공격적으로 플레이하라고 주문했어요.	sentence	O9 테마 설명(theme_en #1185, 데이터 번역을 해요체·쉬운 말로)
-S2497	Patience is key when playing against a defense that relies on Deep Zones to keep the offense in front of them.	깊은 지역 방어으로 상대 공격을 앞에 두는 수비를 상대할 때는 인내심이 핵심이에요.	sentence	O9 테마 설명(theme_en #1186, 데이터 번역을 해요체·쉬운 말로)
+S2497	Patience is key when playing against a defense that relies on Deep Zones to keep the offense in front of them.	깊은 지역 방어로 상대 공격을 앞에 두는 수비를 상대할 때는 인내심이 핵심이에요.	sentence	O9 테마 설명(theme_en #1186, 데이터 번역을 해요체·쉬운 말로) / OV16 조사
 S2498	ZONE SETTLING	지역 방어 틈 파고들기	label	O9 [대문자] 테마 이름(theme_en #1187)
 S2499	This is your last preseason chance at home. As a late-round pick, all four quarters are yours. Play clean, make plays, and earn a roster spot.	홈에서 맞는 마지막 프리시즌 기회예요. 하위 라운드 지명 선수로서 네 쿼터를 모두 뛰어요. 깔끔하게 플레이하고 활약해 로스터 자리를 따내세요.	sentence	O9 테마 설명(theme_en #1188, 데이터 번역을 해요체·쉬운 말로)
 S2500	Offensive Ballcarriers have a higher chance to Break Tackles	공격 팀 볼 캐리어가 태클을 뿌리칠 확률이 올라가요	sentence	O9 경기 보정 효과(theme_en #1189) / O10 용어(태클 뿌리치기)
@@ -2551,7 +2551,7 @@ S2554	Lose a game by {n} points or more	{n}점 차 이상으로 지기	template	
 S2555	Lose a Playoff Game	플레이오프 경기 지기	label	O10 목표 목록(대문자 판도 같은 항목)
 S2556	Fumble the ball twice in a single game	한 경기에서 펌블(공 놓침) 2번	sentence	O10 목표 목록
 S2557	Don't Fumble The Ball	펌블(공 놓침) 하지 않기	label	O10 경기 목표(S1182 표기)
-S2558	Don't get tackled for loss	스크리미지 라인(공격 시작선) 뒤에서 태클당하지 않기	label	O10 경기 목표(손실 태클=공격을 뒤로 밀어낸 태클, S566 표기) / O12 고침
+S2558	Don't get tackled for loss	야드를 잃는 태클 피하기	label	O10 경기 목표(손실 태클=공격을 뒤로 밀어낸 태클, S566 표기) / O12 고침 / OV16 짧게(칸 좁음)
 S2559	Juke Near a Defender {n} Times	수비수 가까이에서 주크 {n}회	template	O10 경기 목표(46회)
 S2560	Juke a Defender and score a Touchdown	수비수를 주크로 제치고 터치다운	label	O10 경기 목표
 S2561	Perform a Cut Move for a Fake Out	컷 동작으로 수비수 속이기	label	O10 경기 목표(23회)
@@ -2567,7 +2567,7 @@ S2570	Max Out a Skill Path	스킬 경로 하나 최대로 올리기	label	O10 �
 S2571	Win a Game on the Road	원정 경기 이기기	label	O10 목표 목록(S1126 표기)
 S2572	Win On The Road for USAA	USAA와 함께 원정 승리	label	O10 브랜드 목표(S1120 표기)
 S2573	Nike: Stiff Arm Touchdown	Nike: 스티프 암 터치다운	label	O10 브랜드 목표
-S2574	Nike: Red Zone Rushing Touchdown	Nike: 득점권 러싱 터치다운	label	O10 브랜드 목표(레드존=득점권)
+S2574	Nike: Red Zone Rushing Touchdown	Nike: 득점권 러싱 터치다운	label	O10 브랜드 목표(레드존=득점권, OV16 사전 전체 득점권 통일)
 S2575	Nike: Rush for a TD at the Goal Line	Nike: 골라인 앞에서 러싱 TD	label	O10 브랜드 목표
 S2576	Nike: {n}+ Yard Rushing Touchdown	Nike: {n}야드 이상 러싱 터치다운	template	O10 브랜드 목표
 S2577	Nike Brand Representative	Nike 브랜드 대표	label	O10 브랜드 단계(S1011 표기)
@@ -2833,3 +2833,19 @@ S2836	Ochocinco Gloves	Ochocinco 장갑	label	OV12 [꾸미기] 장비 이름
 S2837	{n}x Mental Points Bundle	멘탈 포인트 {n}개 묶음	template	OV12 [꾸미기] [정확] 상점 상품
 S2838	{n}x Mental & {n2}x Special Points Bundle	멘탈 포인트 {n}개 + 스페셜 포인트 {n2}개 묶음	template	OV12 [꾸미기] [정확] 상점 상품(12-09 화면)
 S2839	CONNECTION CHANGED {name} was moved in the depth chart	인맥 변화: {name}의 뎁스 차트(포지션 순번)가 바뀌었어요	template	OV12 [인맥] 알림 제목+본문이 한 줄로 읽힌 꼴
+S2840	Make hit-stick tackles - {n}/{n2}	히트 스틱(강한 태클) 하기 - {n}/{n2}	template	OV16 경기 중 상대 매치업 카드 목표(S582 틀, S974 히트 스틱 표기)
+S2841	Make hit-stick tackles	히트 스틱(강한 태클) 하기	label	OV16 같은 목표(뒤 숫자가 따로 읽힌 꼴, unknown 44회)
+S2842	Selfless {code} #{n}	헌신형 {code} #{n}	template	OV16 [정확] 상대 선수 성향 머리줄(게임 원래 표기 Selfless LB #53, S1494 Wrecking Ball 틀)
+S2843	Selfless {code}	헌신형 {code}	template	OV16 [정확] 같은 머리줄(#번호 없음: Selfless CB 34회·Selfless LB 22회)
+S2844	Catch a Touchdown in the Red Zone {n} Times	득점권에서 패스를 받아 터치다운 {n}회	template	OV16 일일 퀘스트(S1282 틀, 득점권 통일)
+S2845	NIKE ARM SLEEVE	Nike 암 슬리브	label	OV16 [대문자] 장비 보상(S834 브랜드 영어 유지)
+S2846	NIKE CLEATS	Nike 축구화	label	OV16 [대문자] 장비 보상(cleats=미식축구화)
+S2847	NIKE HELMET	Nike 헬멧	label	OV16 [대문자] 장비 보상
+S2848	NIKE GLOVES	Nike 장갑	label	OV16 [대문자] 장비 보상
+S2849	TDS	TD	label	OV16 [대문자] 통계 머리글 단독(S904 표기 TD)
+S2850	TOTAL YDS	총 야드	label	OV16 [대문자] 통계 머리글
+S2851	RUSHING YDS	러싱 야드	label	OV16 [대문자] 통계 머리글(S898 RUSH YDS와 같음)
+S2852	BLOCK PASS RUSH!	패스 러시 막아 냄!	label	OV16 [대문자] 플레이 평가 배너(S1206 PICK UP BLITZ! 틀)
+S2853	Juke! Spin!	주크! 스핀!	label	OV16 플레이 평가 배너(S881·S884 표기)
+S2854	Celeb Loco TD!	세리머니 터치다운!(Celeb Loco)	label	OV16 S2716의 대소문자 섞인 꼴(S2716은 대문자 OCR만 맞음)
+S2855	Celeb Loco	세리머니(Celeb Loco)	label	OV16 S2717의 대소문자 섞인 꼴(CELEB Loco)

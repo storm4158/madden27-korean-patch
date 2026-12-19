@@ -465,8 +465,25 @@ class Matcher:
         bb = self.cfg.get("bottom_band_only", {}) or {}
         self.bottom_ids = set(bb.get("ids", []))
         self.bottom_band = float(bb.get("band", 0.10))
+        # OV16 A4: 큰 제목('DEEP ZONE DEFENSE' 글자 높이 약 8%)은 max_line_height에 걸려 영어로 남았음.
+        # 글자 높이가 big_titles.max_height 이하이고, 줄 전체가 한 줄로 사전 label과 거의 그대로 맞으면(점수 ≥ min_score,
+        # 사전 키 min_letters자 이상) 덮음. 아래 띠 전용 항목(bottom_band_only: TOUCHDOWN 등)과 exclude_regex(기본 touchdown)는
+        # 큰 글자로는 절대 덮지 않음 → 큰 'TOUCHDOWN' 띠는 계속 영어(사용자 결정). 큰 줄은 unknown에도 안 쌓음.
+        bt = self.cfg.get("big_titles", {}) or {}
+        self.big_on = bool(bt.get("enabled", True))
+        self.big_max_h = float(bt.get("max_height", 0.12))
+        self.big_min_score = float(bt.get("min_score", 0.95))
+        self.big_min_letters = int(bt.get("min_letters", 8))
+        self.big_exclude = re.compile(bt.get("exclude_regex", r"touchdown"), re.I)
+        self.big_exclude_ids = set(bt.get("exclude_ids", []))
         self.team_keys = {key(t): t for t in TEAMS}
         self.reload()
+
+    def _big_ok(self, e, r) -> bool:
+        """OV16 A4: 큰 제목 줄을 이 항목으로 덮어도 되는지."""
+        return (e.kind == "label" and r >= self.big_min_score and len(e.key) >= self.big_min_letters
+                and e.id not in self.bottom_ids and e.id not in self.big_exclude_ids
+                and not self.big_exclude.search(e.en or ""))
 
     # --- 사전
     def reload(self):
@@ -928,14 +945,26 @@ class Matcher:
     def match(self, lines, W: int, H: int, force: bool = False) -> Result:
         """force=True: unknown 거르기를 느슨하게(단축키로 '지금 화면 강제 기록'할 때)."""
         ok = []
-        for ln in lines:
-            bad = self._in_privacy(ln.box, W, H) or looks_like_tag(ln.text) or self._tbox(ln)[1] > self.max_line_h * H \
+        big = set()      # OV16 A4: 큰 제목 줄(max_line_height 초과 ~ big_titles.max_height 이하)
+        for li, ln in enumerate(lines):
+            base_bad = self._in_privacy(ln.box, W, H) or looks_like_tag(ln.text) \
                 or getattr(ln, "src", "").endswith("-hangul")      # 보조 엔진의 한글 표시 줄(덮기 금지 정보만)
+            th = self._tbox(ln)[1]
+            bad = base_bad or th > self.max_line_h * H
+            if bad and not base_bad and self.big_on and th <= self.big_max_h * H:
+                big.add(li)
             ok.append(not bad)
-        cands = self._candidates(lines, ok)
+        if big:
+            okc = [o or (i in big) for i, o in enumerate(ok)]
+            cands = [c for c in self._candidates(lines, okc)
+                     if not (set(c.lids) & big) or (c.full and not c.multi and len(c.lids) == 1)]
+        else:
+            cands = self._candidates(lines, ok)
         hits = []
         for c in cands:
             for e, r, ko in self._match_cand(c, lines):
+                if big and (set(c.lids) & big) and not self._big_ok(e, r):
+                    continue
                 hits.append((len(key(c.text)) * r, r, c, e, ko))
         # 같은 항목이 겹치는 여러 후보에 걸리면 점수가 가장 높은 후보만 남깁니다
         # (예: 제목+본문 두 줄 묶음 0.94 대신 본문만 1.00 → 제목은 따로 매칭)

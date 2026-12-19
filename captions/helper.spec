@@ -10,5 +10,5 @@ a = Analysis([os.path.join(H, 'helper_main.py')], pathex=[H], binaries=[], datas
              hookspath=[], runtime_hooks=[], excludes=EXCLUDES, noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='MaddenKR_Helper', debug=False, bootloader_ignore_signals=False,
-          strip=False, upx=False, console=False, version=os.path.join(HERE, 'version_helper.txt'))
+          strip=False, upx=False, console=False, icon=os.path.join(HERE, '..', 'assets', 'MaddenKR.ico'), version=os.path.join(HERE, 'version_helper.txt'))
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='helper')

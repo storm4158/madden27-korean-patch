@@ -1,7 +1,7 @@
 """Korean UI font rebuild from the GAME's own fonts (nothing from the fonts is shipped; only this recipe).
 
 In-process port of tools/kr_pipeline font_tune.py, font_names.py (clone), fonts_r2/build_composite.py and
-fonts_r2b/build_r2b.py exactly as chained by qa/DIST/phase1/font_chain.py (PASS, byte-identical). Needs fontTools 4.68.0.
+fonts_r2b/build_r2b.py exactly as chained in the development pipeline (verified byte-identical). Needs fontTools 4.68.0.
 
 inputs (paths of TTF files extracted from the target's cas files):
   seolsansvar  original Seol Sans variable font (region of the 'body' write)
@@ -507,7 +507,7 @@ def make_caption_font(game_dir, out_path, backup_dir=None, var_bytes=None, dll=N
         return False
 
 
-# recipe recorded into the manifest by make_krp (parameters of qa/DIST/phase1/font_chain.py)
+# recipe recorded into the manifest by make_krp (parameters of the development font chain)
 RECIPE = {
     'head_modified': 3876718565,
     'body': {'weight': 500, 'tune_ref': 'resolve-boldcn', 'scale': 0.95, 'latin_x': 0.8, 'hangul_dy': 60.0,

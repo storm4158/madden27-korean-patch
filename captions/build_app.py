@@ -46,6 +46,9 @@ def main():
     shutil.copytree(os.path.join(WORK, 'out', 'captions'), os.path.join(OUT, 'captions'))
     shutil.copytree(os.path.join(WORK, 'out', 'helper'), os.path.join(OUT, 'helper'))
     shutil.copytree(data, os.path.join(OUT, 'captions', 'data'))
+    png = os.path.join(OUT, 'captions', 'data', 'MaddenKR_128.png')               # tray / window icon (the program reads it from data\\)
+    if not os.path.exists(png):
+        shutil.copyfile(os.path.join(HERE, '..', 'assets', 'MaddenKR_128.png'), png)
     dflt = os.path.join(OUT, 'captions', 'data', 'caption_display.default.json')
     if not os.path.exists(dflt):
         shutil.copyfile(os.path.join(HERE, 'data', 'caption_display.default.json'), dflt)

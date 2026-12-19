@@ -44,11 +44,13 @@ hidden = (krpatch_mods + ['wmxengine', 'wmxformat', 'startup', 'compression', 'c
           + collect_submodules('fontTools.ttLib.tables') + collect_submodules('fontTools.varLib')
           + collect_submodules('fontTools.pens') + ['zopfli', 'zopfli.zlib'])
 
+ICON = os.path.join(DIST, '..', 'assets', 'MaddenKR.ico')    # 설치기 exe 아이콘 + 창 아이콘(datas)
+
 a = Analysis(
     [os.path.join(DIST, 'gui.py')],
     pathex=[DIST, os.path.join(DIST, 'wmx'), os.path.join(DIST, '..', 'captions', 'helper')],
     binaries=[],
-    datas=[],
+    datas=[(ICON, '.')],
     hiddenimports=hidden,
     hookspath=[],
     runtime_hooks=[],
@@ -69,6 +71,7 @@ exe = EXE(
     debug=False,
     strip=False,
     version=VERSION_FILE,
+    icon=ICON,
 )
 coll = COLLECT(
     exe,

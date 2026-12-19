@@ -16,6 +16,7 @@
 | `captions.spec`, `helper.spec` | PyInstaller 설정 (폴더형) |
 | `build_app.py` | 두 프로그램을 빌드해 `dist/captions_app.zip`으로 묶음 |
 | `data/caption_display.default.json` | 첫 실행 때 쓰는 자막 표시 기본 설정 |
+| `../assets/` | 프로그램 아이콘 (`MaddenKR.ico`는 두 exe의 아이콘, `MaddenKR_128.png`는 트레이·창 아이콘으로 `build_app.py`가 `data/`에 넣음) |
 | `licenses/` | 함께 들어가는 오픈 소스 라이선스 (Qt LGPL·GPL 전문은 `../installer/release_files/licenses/`) |
 
 ## 데이터 (저장소에 없음)

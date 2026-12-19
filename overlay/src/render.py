@@ -139,6 +139,61 @@ def ink_limit(img: Image.Image, box, bg, fg, max_w: float):
     return None
 
 
+def band_limit(img: Image.Image, box, bg, fg, max_w: float):
+    """OV16 A3: 글자가 단색 띠·판(점수 띠 'INJURY TIMEOUT' 등) 위에 있으면 그 띠의 오른쪽 끝 x(없으면 None).
+    박스 오른쪽이 처음 max(4, 0.3h)열 이상 배경색 그대로이고(띠 안), 그 뒤 [x+w, x+max_w] 안에서 배경색도 글자색도
+    아닌 열이 3열 이상 이어지는 곳이 처음 나오면 그곳을 띠 끝으로 봄. 경기장 위 글자처럼 오른쪽이 처음부터 배경색이
+    아니면(배경이 복잡함) None → 예전과 같음."""
+    x, y, w, h = box
+    x0 = max(0, int(x + w + max(2, 0.15 * h))); x1 = min(img.width, int(x + max_w))
+    i = _band_run(img, (x0, int(y + 0.15 * h), x1, int(y + 0.85 * h)), bg, fg, h, False)
+    return None if i is None else x0 + i
+
+
+def band_limit_left(img: Image.Image, box, bg, fg, max_extra: float):
+    """band_limit의 왼쪽판: 박스 왼쪽 [x-max_extra, x]에서 띠·판의 왼쪽 끝 x(없으면 None)."""
+    x, y, w, h = box
+    x1 = int(x - max(2, 0.15 * h)); x0 = max(0, int(x - max_extra))
+    i = _band_run(img, (x0, int(y + 0.15 * h), x1, int(y + 0.85 * h)), bg, fg, h, True)
+    return None if i is None else x1 - i
+
+
+def _band_run(img, rect, bg, fg, h, rev: bool):
+    """rect 안을 박스 쪽에서 바깥쪽으로 훑어 띠 끝까지의 열 수(없으면 None). rev=True면 오른쪽 → 왼쪽."""
+    x0, y0, x1, y1 = rect
+    if x1 - x0 < 6 or y1 <= y0:
+        return None
+    crop = img.crop((x0, y0, x1, y1)).convert("RGB")
+    if rev:
+        crop = crop.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    px = crop.load()
+    d2 = lambda c, r: sum((c[k] - r[k]) ** 2 for k in range(3))
+    tol = max(900, d2(fg, bg) // 16)
+    far = max(900, d2(fg, bg) // 6)
+    ys = range(0, y1 - y0, 2 if y1 - y0 > 16 else 1)
+    rows = len(ys)
+    need_bg = max(4, int(0.3 * h))
+    run = 0
+    for i in range(x1 - x0):
+        nb = ni = 0
+        for j in ys:
+            c = px[i, j]
+            db = d2(c, bg)
+            if db <= tol:
+                nb += 1
+            elif db > far and d2(c, fg) < db:
+                ni += 1
+        if i < need_bg:
+            if nb < 0.85 * rows:
+                return None            # 박스 바로 옆부터 배경색이 아님: 띠·판 위 글자가 아님
+            continue
+        other = nb < 0.5 * rows and ni < 0.3 * rows
+        run = run + 1 if other else 0
+        if run >= 3:
+            return i - 2
+    return None
+
+
 def ink_limit_left(img: Image.Image, box, bg, fg, max_extra: float):
     """박스 왼쪽 [x-max_extra, x] 구간에서 오른쪽부터 보아 처음 글자·아이콘 픽셀이 끝나는 x(없으면 x-max_extra)."""
     x, y, w, h = box
@@ -316,7 +371,8 @@ def plan_match(img: Image.Image, text: str, box, line_boxes,
         need = max(font(font_path, s0).getlength(t) for t in l0)
         if need > w * 1.02:
             ink = ink_limit(img, box, bg, fg, need + pad)
-            cands = [v for v in (limit_right, ink) if v is not None]
+            band = band_limit(img, box, bg, fg, need + pad)     # OV16 A3: 띠·판 끝을 넘지 않게
+            cands = [v for v in (limit_right, ink, band) if v is not None]
             if cands:
                 limit_x = min(cands) - max(3, 0.3 * h)
                 short = need - (limit_x - x)
@@ -325,6 +381,10 @@ def plan_match(img: Image.Image, text: str, box, line_boxes,
                     lx = ink_limit_left(img, box, bg, fg, short + pad)
                     if limit_left is not None:
                         lx = max(lx, limit_left)
+                    if band is not None:            # OV16 A3: 띠 위 글자면 띠 왼쪽 끝도 넘지 않게
+                        bl = band_limit_left(img, box, bg, fg, short + pad)
+                        if bl is not None:
+                            lx = max(lx, bl)
                     left_x = min(x, lx + max(3, 0.3 * h))
     lim_w = (limit_x - left_x) if limit_x is not None else None
     size, lines, step = layout(text, box, line_boxes or [box], font_path, src_text, lim_w)

@@ -39,8 +39,9 @@ sys.dont_write_bytecode = True
 VERSION = '0.2.0'
 GAME_EXE = os.environ.get('MADDENKR_GAME_EXE') or 'Madden27.exe'      # env override: tests with a stand-in process only
 STEAM_URL = 'steam://rungameid/3940610'
-MUTEX_NAME = r'Local\MaddenKR_Helper_v02'
-STOP_EVENT_NAME = r'Local\MaddenKR_Helper_v02_Stop'
+_TEST_TAG = os.environ.get('MADDENKR_TEST_TAG', '')                       # tests only: lets a test helper run beside a real one
+MUTEX_NAME = r'Local\MaddenKR_Helper_v02' + _TEST_TAG
+STOP_EVENT_NAME = r'Local\MaddenKR_Helper_v02_Stop' + _TEST_TAG
 NOTICE_UPDATED = '게임이 업데이트됐습니다. 한글 패치 설치기를 다시 실행하세요.'
 
 DEFAULT_CONFIG = {
@@ -290,16 +291,23 @@ class Child:
             self.done_for_session = True
             return False
 
-    def stop(self, wait_s=3.0):
+    def stop(self, wait_s=3.0, quiet=False):
         if self.proc is None:
+            if not quiet:
+                log.info('%s: nothing to stop (not running: %s)', self.name,
+                     'never started' if not self.restarts and not self.done_for_session else 'already ended earlier')
             return
         if self.proc.poll() is None:
             log.info('%s: stopping (pid %s)', self.name, self.proc.pid)
             try:
                 self.proc.terminate()
                 self.proc.wait(wait_s)
+                log.info('%s: stopped (exit code %s)', self.name, self.proc.poll())
             except (OSError, subprocess.TimeoutExpired):
-                pass
+                log.info('%s: stop requested, still running after %.1f s', self.name, wait_s)
+        else:
+            log.info('%s: already ended on its own (exit code %s, pid %s); nothing to stop', self.name,
+                     self.proc.returncode, self.proc.pid)
         self.proc = None
 
     def reset(self):
@@ -330,7 +338,7 @@ def run_loop(cfg, stop_handle, launch_hint=None):
                 game_pid = min(pids)
                 log.info('%s up (pid %s)', GAME_EXE, game_pid)
                 for c in kids:
-                    c.stop(0.5)
+                    c.stop(0.5, quiet=True)
                     c.reset()
                 notice = None
                 try:

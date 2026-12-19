@@ -355,7 +355,7 @@ def _learn(fh, size, rel, w, pats, hits, claims, known):
                     got.setdefault(i, set()).add(p)
     # 거리 배우기: 후보가 하나뿐인 표본의 거리, 또는 표본 둘 이상이 같이 가리키는 거리.
     # 후보가 여럿인 표본(같은 원본이 CAS 안 여러 곳)은 거리 합의가 없으면 쓰지 않는다 —
-    # 시험한 상태에서도 표식 없는 같은 바이트 사본이 따로 있기 때문(REPORT_W2 참고).
+    # 시험한 상태에서도 표식 없는 같은 바이트 사본이 따로 있기 때문(the development notes 참고).
     votes = Counter()
     for i, ps in got.items():
         for d in {p - w.off[i] for p in ps}:

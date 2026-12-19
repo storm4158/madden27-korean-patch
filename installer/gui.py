@@ -747,10 +747,9 @@ class Finisher:
         lnk = os.path.join(desk, SHORTCUT_NAME + '.lnk') if desk else None
         if o['shortcut'] and have_helper and self.need_helper() and lnk:
             try:
-                icon = os.path.join(self.pr, 'captions', 'MaddenKR_Captions.exe')
                 make_shortcut(lnk, helper, '--launch-steam' if steam else '--hint', os.path.dirname(helper),
                               '매든 NFL 27 한글 자막·오버레이 대기' + (' + 스팀으로 게임 실행' if steam else ''),
-                              icon if os.path.isfile(icon) else helper)
+                              helper)                     # IconLocation = 도우미 exe(새 아이콘이 들어 있음)
                 self.step('바탕화면 바로가기', 'ok', '"%s" (%s)' % (SHORTCUT_NAME, '스팀으로 게임도 켬' if steam else
                                                              '대기 프로그램만 켬, 게임은 직접 실행'))
             except OSError as ex:
@@ -1010,6 +1009,12 @@ class App:
         self.started = time.strftime('%Y-%m-%d %H:%M:%S')
 
         root.title('%s %s 설치' % (APP_TITLE, APP_VERSION))
+        try:                                  # window / taskbar icon (bundled next to the modules in the exe)
+            ico = os.path.join(getattr(sys, '_MEIPASS', None) or os.path.join(app_dir(), '..', 'assets'), 'MaddenKR.ico')
+            if os.path.isfile(ico):
+                root.iconbitmap(default=ico)
+        except tk.TclError:
+            pass
         try:
             k = max(1.0, root.winfo_fpixels('1i') / 96.0)
         except tk.TclError:
@@ -2023,6 +2028,7 @@ class App:
         self.auto_results['remaining'] = list(self.auto)
         self.auto_results['log'] = self.lines
         self.auto = []
+        self.auto_mode = False     # finished: stop the automatic flow (no re-runs on the start screen)
         if self.args.result_json:
             with open(self.args.result_json, 'w', encoding='utf-8') as f:
                 json.dump(self.auto_results, f, ensure_ascii=False, indent=1, default=str)

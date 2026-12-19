@@ -51,6 +51,14 @@
     이때 '그대로' 판정 윤곽 문턱은 same_edge_motion=0.55(배경 움직임으로 덮개를 지우는 오판 완화).
   * 시험: work\\test_ov14_tracker.py(합성 화면 18개), 재생 비교 work\\replay\\replay_video.py(사용법 work\\replay\\README.md).
 
+- OV16(2026-12-19, v0.2 첫 실사용 녹화 분석 반영)
+  * A2 빠른 확인(_fast_tick → LabelTracker.fast_check): OCR 작업 스레드가 도는 동안 새 화면을 잡아(fast_check_sec 간격)
+    덮개 자리 영어가 확실히 바뀐 것만 봄. 장면 전환이면 모두, 아니면 글자가 사라진 덮개만 바로 지움(OCR 한 번 몫 덜 늦음).
+    지운 덮개는 gone에 남겨, 지우기 전에 찍은 화면의 OCR 결과(늦게 도착)로 다시 그리지 않음(_gone_block, 깜빡임 방지).
+  * A3 같은 문구가 덮개보다 넓게 읽히면(원문 낱말이 삐져나옴) 바로 넓힘(_grown, 넓어지는 쪽만). 띠·판 끝은 render.band_limit.
+  * 트레이 아이콘: exe 아이콘(배포판) 또는 MaddenKR.ico.
+  * 시험: work\\test_ov16_fast.py, work\\test_ov16_layout.py, work\\test_ov16_angle.py(OCR 기울기, ocr_core).
+
 단축키(overlay_config.json의 hotkeys에서 바꿀 수 있음)
   Ctrl+Alt+T  모드 A: 지금 화면 번역(패널 띄우기/닫기)
   Ctrl+Alt+Y  모드 전환(기본 B → A, 다시 누르면 B)
@@ -469,6 +477,34 @@ TPM_RIGHTBUTTON, TPM_NONOTIFY, TPM_RETURNCMD = 0x2, 0x80, 0x100
 WM_LBUTTONUP, WM_RBUTTONUP, WM_CONTEXTMENU, WM_NULL = 0x0202, 0x0205, 0x007B, 0x0000
 
 
+_shell32.ExtractIconExW.argtypes = [w.LPCWSTR, c_int, POINTER(w.HICON), POINTER(w.HICON), w.UINT]
+_shell32.ExtractIconExW.restype = w.UINT
+user32.LoadImageW.argtypes = [w.HINSTANCE, w.LPCWSTR, w.UINT, c_int, c_int, w.UINT]
+user32.LoadImageW.restype = w.HANDLE
+
+
+def _tray_icon_handle():
+    """트레이 아이콘(OV16): exe로 실행하면 exe에 들어 있는 프로그램 아이콘(작은 크기), 아니면 이 폴더의
+    MaddenKR.ico, 둘 다 없으면 Windows 기본 프로그램 아이콘."""
+    try:
+        if getattr(sys, "frozen", False):
+            small = w.HICON()
+            n = _shell32.ExtractIconExW(sys.executable, 0, None, byref(small), 1)
+            if n and small:
+                print("[트레이] 아이콘: 프로그램(exe) 아이콘", flush=True)
+                return small
+        p = os.path.join(HERE, "MaddenKR.ico")
+        if os.path.exists(p):
+            cx, cy = user32.GetSystemMetrics(49), user32.GetSystemMetrics(50)     # SM_CXSMICON, SM_CYSMICON
+            h = user32.LoadImageW(None, p, 1, cx, cy, 0x10)                       # IMAGE_ICON, LR_LOADFROMFILE
+            if h:
+                print("[트레이] 아이콘: MaddenKR.ico", flush=True)
+                return h
+    except Exception:
+        traceback.print_exc()
+    return user32.LoadIconW(None, c_void_p(32512))   # IDI_APPLICATION
+
+
 class TrayIcon:
     """알림 영역 아이콘. 오른쪽(또는 왼쪽) 클릭 → 메뉴: 녹화용 모드 / 번역 켜기·끄기 / 끝내기.
     items(): [(명령 번호, 글, 체크 여부) 또는 None(구분선)], on_command(번호)."""
@@ -500,7 +536,7 @@ class TrayIcon:
                                            None, None, kernel32.GetModuleHandleW(None), None)
         if not self.hwnd:
             raise OSError(f"트레이 창 만들기 실패: {ctypes.get_last_error()}")
-        self.icon = user32.LoadIconW(None, c_void_p(32512))   # IDI_APPLICATION
+        self.icon = _tray_icon_handle()
         self.added = self._notify(NIM_ADD)
 
     def _nid(self) -> NOTIFYICONDATAW:
@@ -954,6 +990,13 @@ class LabelTracker:
         self.motion_window = c.get("motion_window_sec", 1.5)
         self.same_edge_motion = c.get("same_edge_motion", 0.55)   # O3: 움직이는 화면에서 '그대로' 판정 윤곽 문턱(배경 움직임 오판 완화)
         self.cache_block = c.get("block_cache_new", True)    # O1: 조각 갱신에서 캐시 줄만으로는 새 덮개를 만들지 않음
+        # OV16 A2: OCR 사이 빠른 확인(App._fast_tick → fast_check). OCR이 도는 동안(0.3~0.5초) 새 화면으로 덮개 자리 영어가
+        # 확실히 바뀌었는지(_strong)만 보고, 장면 전환이면 모두·글자가 사라진 덮개는 그것만 바로 지움. 지운 덮개는 gone에 남겨
+        # 그보다 먼저 찍은 화면의 OCR 결과(작업 스레드에서 늦게 도착)로 다시 그리지 않게 막음(깜빡임 방지).
+        self.grow_fix = c.get("grow_fix", True)      # OV16 A3: 같은 문구가 더 넓게 읽히면 바로 넓힘(_grown)
+        self.fast_on = c.get("fast_check", True)
+        self.fast_sec = c.get("fast_check_sec", 0.12)
+        self.gone = []           # OV16: (한글, 박스, 지운 시각)
         self.npend = []          # O3: 확인 기다리는 새 매칭 (한글, 박스, 시각, 횟수)
         # O3 완화(2026-12-18 2차): 'relaxed'(기본) = 움직이는 화면에서도 처음 읽힌 매칭이 확실하고(점수 ≥ motion_exempt_score)
         # 최근(확인 창 안)에 같은 한글이 다른 자리에 있다가 사라진 '자리 튐'이 아니면 바로 그림. 'strict' = 늘 2번 확인.
@@ -979,6 +1022,61 @@ class LabelTracker:
         self.tracks = []; self.cpend = []
         self.npend = []; self.prev_sm = None; self.prev_r = 0.0
         self.recent = []; self.last_now = None
+        self.gone = []
+
+    def fast_check(self, frame, now: float) -> bool:
+        """OV16 A2: OCR 사이 빠른 확인. 새 화면(frame)에서 덮개 자리 영어가 확실히 바뀐(_strong) 덮개를 지움.
+        - 장면 전환(O8과 같은 기준: 떠 있는 덮개 scene_min개 이상 중 scene_frac 이상이 확실히 바뀜): 자리 글자가 그대로인
+          덮개만 남기고 모두 지움 + scene_cut(갱신 루프가 줄 캐시를 비우고 전체 다시 읽음).
+        - 아니면 확실히 바뀐 덮개만 지움(움직이는 화면에서는 글자가 흐려지며 사라진 것만: 배경 움직임 오판 방지)
+          + stale_boxes(그 자리 캐시 줄을 버리고 다음 갱신에 다시 읽음).
+        바뀐 것이 있으면 True(다시 그려야 함). OCR·매칭은 하지 않음."""
+        self.scene_cut = False; self.stale_boxes = []
+        self.events = []
+        if not self.enabled or not self.tracks:
+            return False
+        self._ink_cache = {}
+        strong = [t for t in self.tracks if self._strong(t, frame)]
+        if not strong:
+            return False
+        n = len(self.tracks)
+        why = "fast-gone"
+        if n >= max(1, self.scene_min) and len(strong) >= max(self.scene_frac * n, self.scene_min):
+            drop = [t for t in self.tracks if t in strong or not self._unchanged(t, frame)]
+            self.scene_cut = True; self.after_scene = 2; self.cpend = []; self.npend = []
+            self.motion = False
+            why = "fast-scene"
+        elif self.motion:
+            drop = [t for t in strong if (self._ink_state(t, frame)[2] or 9.0) < self.fade_ratio]
+        else:
+            drop = strong
+        if not drop:
+            return False
+        ids = {id(t) for t in drop}
+        for t in drop:
+            st_ = self._ink_state(t, frame)
+            self.events.append((t, "dropped", why, None, f"ncc={-1 if st_[1] is None else st_[1]:.2f} "
+                                                     f"sr={-1 if st_[2] is None else st_[2]:.2f}"))
+        self.gone = [g for g in self.gone if now - g[2] <= 3.0] + [(t.key[1], tuple(t.box), now) for t in drop]
+        if not self.scene_cut:
+            self.stale_boxes = [tuple(t.box) for t in drop]
+        self.recent = [r for r in self.recent] + [(t.key[1], tuple(t.box), now) for t in drop]
+        self.tracks = [t for t in self.tracks if id(t) not in ids]
+        self.stats = {"keep": len(self.tracks), "move": 0, "new": 0, "hold": 0, "drop": len(drop), "wait": 0, "block": 0}
+        self.shown = [(t.key, t.box, t.plan) for t in self.tracks if not t.hidden]
+        return True
+
+    def _gone_block(self, m, now: float) -> bool:
+        """OV16: 빠른 확인으로 지운 덮개 자리의 같은 한글을, 지우기 전에 찍은 화면(늦게 도착한 OCR 결과)으로 다시 그리지 않음."""
+        if not self.gone:
+            return False
+        h = max(m.box[3], 1.0)
+        cx, cy = m.box[0] + m.box[2] / 2, m.box[1] + m.box[3] / 2
+        for ko, b, tg in self.gone:
+            if ko == m.ko and now <= tg + 0.02 and abs(b[0] + b[2] / 2 - cx) <= max(2.0 * h, 16) \
+                    and abs(b[1] + b[3] / 2 - cy) <= max(1.2 * h, 12):
+                return True
+        return False
 
     def busy(self) -> bool:
         """남겨 둔(이번에 안 잡힌) 덮개나 옮길지 기다리는 덮개가 있음 → 화면이 그대로여도 다음 갱신에 다시 판정해야 함."""
@@ -1101,6 +1199,20 @@ class LabelTracker:
         dx = abs((a[0] + a[2] / 2) - (b[0] + b[2] / 2)); dy = abs((a[1] + a[3] / 2) - (b[1] + b[3] / 2))
         return dx <= tol and dy <= max(0.35 * h, self.move_px * 0.5) \
             and abs(a[2] - b[2]) <= self.size_frac * max(a[2], b[2]) and abs(a[3] - b[3]) <= 0.3 * h
+
+    @staticmethod
+    def _grown(a, b) -> bool:
+        """OV16 A3: 새 박스 b가 덮개 박스 a를 (거의) 감싸면서 왼쪽이나 오른쪽으로 글자 높이 0.5배 넘게 더 넓음."""
+        h = max(a[3], 1.0)
+        if not (0.7 <= b[3] / h <= 1.6):
+            return False
+        ov = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+        if ov < 0.6 * min(a[3], b[3]):
+            return False
+        tol = 0.25 * h
+        if b[0] > a[0] + tol or b[0] + b[2] < a[0] + a[2] - tol:
+            return False
+        return (a[0] - b[0]) > 0.5 * h or (b[0] + b[2]) - (a[0] + a[2]) > 0.5 * h
 
     def _motion_ratio(self, frame) -> float:
         """O3: 지난 갱신 프레임과 비교한 바뀐 타일 비율(1/8 회색조, 타일 16px=화면 128px, 픽셀 차이 > 20이 3개 이상)."""
@@ -1261,6 +1373,11 @@ class LabelTracker:
                     st["block"] += 1
                     ev.append((None, "blocked", "cache-only", m.box, "", (m.entry.id, m.ko)))
                     continue
+                if self._gone_block(m, now):
+                    # OV16: 빠른 확인으로 이미 지운 덮개 — 이 OCR은 지우기 전에 찍은 화면이라 다시 그리지 않음
+                    st["block"] += 1
+                    ev.append((None, "blocked", "fast-gone", m.box, "", (m.entry.id, m.ko)))
+                    continue
                 if motion and why_new in ("full", "partial"):
                     # O3: 움직이는 화면 — 같은 자리(같은 한글)에서 연속으로 읽힐 때만 새 덮개
                     h = max(m.box[3], 1.0)
@@ -1295,6 +1412,10 @@ class LabelTracker:
                 st["drop"] += 1; self.stale_boxes.append(tuple(t.box))
                 ev.append((t, "dropped", "stale-cache", None, ""))
                 continue
+            elif self.grow_fix and self._grown(t.box, m.box):
+                # OV16 A3: 같은 문구가 지금 덮개보다 넓게(또는 크게) 읽힘 = 덮개가 원문 낱말을 다 못 덮음
+                # ('리시빙 백' 상자 옆으로 'RECEIVIN'이 보임). 원문 낱말 상자에 바로 맞춤(넓어지는 쪽만이라 왔다 갔다 하지 않음)
+                relayout(t, m, "grown")
             elif self._small(t.box, m.box):
                 t.pend = None; t.pend_n = 0; st["keep"] += 1
                 if full:
@@ -1845,6 +1966,8 @@ class App:
             if self.require_game and self.game_region() is None:
                 self._pause("매든 창이 맨 앞이 아니라 번역을 멈춤(매든 창을 누르면 다시 시작)")
             self.tick_missed = True          # OCR이 끝나면 다음 타이머를 기다리지 않고 바로 다음 갱신
+            if not self.paused:
+                return self._fast_tick()     # OV16 A2: OCR을 기다리는 동안 사라진 글자의 덮개만 빨리 지움
             return None
         if (self.main_tid is not None or self._ocr_async()) and not self.cpu_gov.ok():
             return None          # (재생 도구의 가상 시계처럼 같은 스레드에서 차례로 부를 때는 조절 안 함)
@@ -1896,6 +2019,41 @@ class App:
             job.results.append((r, self.ocr.recognize(img.crop(r), offset=(r[0], r[1]), factor=self.factor)))
         job.ocr_ms = (time.perf_counter() - t) * 1000
         return self._finish_tick(job)
+
+    def _fast_tick(self):
+        """OV16 A2: OCR 작업 스레드가 도는 동안의 빠른 확인(OCR·매칭 없음). 새 화면을 잡아 tracker.fast_check로
+        장면 전환·글자 사라짐만 보고 덮개를 지운 뒤 다시 그림. 설정 overlay.stable.fast_check(기본 켬),
+        fast_check_sec(최소 간격, 기본 0.12초). 진단 기록 refresh=fast(재생 도구가 OCR 갱신으로 세지 않음)."""
+        tr = self.tracker
+        if not getattr(tr, "fast_on", False) or not tr.tracks or self.mode != "B" or not self.active:
+            return None
+        now = time.monotonic()
+        if now - getattr(self, "last_fast", -1e9) < getattr(tr, "fast_sec", 0.12):
+            return None
+        if self.main_tid is not None and not self.cpu_gov.ok():
+            return None          # CPU 예산을 넘었으면 쉼(OCR 갱신과 같은 조절)
+        self.last_fast = now
+        t0 = time.perf_counter()
+        img, reg = self.grab_region()
+        if img is None or reg != self.region:
+            return None
+        if not tr.fast_check(img, now):
+            return None
+        W, H = img.size
+        self._after_track(W, H)
+        plans = [p for _, _, p in tr.shown]
+        sig = tuple(id(p) for p in plans)
+        layer = None
+        if sig != self.last_sig:
+            layer = render_plans(img.size, plans)
+            self.overlay.show_image(layer, self.origin[0] + reg[0], self.origin[1] + reg[1])
+            self.last_sig = sig
+        self.last_plans = plans
+        if self.trace.enabled:
+            self._trace_refresh(now, "빠른 확인", [], 0.0, 0, layer is not None, t0)
+        print(f"[B] 빠른 확인: {'장면 전환' if tr.scene_cut else '글자 사라짐'} 덮개 {tr.stats.get('drop', 0)}개 지움 / "
+              f"남음 {len(plans)} / {int((time.perf_counter() - t0) * 1000)}ms", flush=True)
+        return layer
 
     # --- OV14B: OCR 작업 스레드 연결
     def _ocr_async(self) -> bool:
@@ -2001,7 +2159,8 @@ class App:
                 if b[2] > b[0] and b[3] > b[1]:      # 밝기를 반 바퀴 돌려 둠 → 그 자리는 반드시 '바뀜'
                     self.prev_small.paste(self.prev_small.crop(b).point(lambda v: (v + 128) & 255), b[:2])
 
-    TRACE_WHY = {"전체": "full", "부분": "partial", "주기 전체": "periodic", "넓어서 전체": "wide", "고정 판정": "recheck"}
+    TRACE_WHY = {"전체": "full", "부분": "partial", "주기 전체": "periodic", "넓어서 전체": "wide", "고정 판정": "recheck",
+                 "빠른 확인": "fast"}
 
     def _trace_refresh(self, now, why, rects, area, ocr_ms, redrawn, t0):
         """진단 기록: 갱신 한 줄(REFRESH) + 덮개마다 한 줄(LABEL). 글 내용은 쓰지 않고 키(id#해시)만 씀."""

@@ -108,7 +108,7 @@ def main():
     mutex = None
     if not (o.replay or o.test_caption or o.list_devices or o.offscreen):
         from kocap.gamewatch import single_instance
-        mutex = single_instance(r'Local\MaddenKR_Captions_v02')
+        mutex = single_instance(r'Local\MaddenKR_Captions_v02' + os.environ.get('MADDENKR_TEST_TAG', ''))
         if mutex is None:
             logging.info('another caption program is already running; exiting')
             return 0
@@ -128,6 +128,12 @@ def main():
     QtGui.QGuiApplication.setHighDpiScaleFactorRoundingPolicy(QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QtWidgets.QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
+    from kocap import paths as _paths
+    app_icon = QtGui.QIcon(os.path.join(_paths.data_dir(), 'MaddenKR_128.png'))   # tray / window icon (PNG: no image plugin needed)
+    if app_icon.isNull():
+        logging.warning('icon file missing: %s', os.path.join(_paths.data_dir(), 'MaddenKR_128.png'))
+        app_icon = app.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_MediaVolume)
+    app.setWindowIcon(app_icon)
     disp_over = {'preset': o.style, 'position': o.position, 'font_px': o.font_px, 'box_opacity': o.box_opacity,
                  'margin_px': o.margin_px, 'screen': o.screen, 'font': 'malgun' if o.malgun else None}
     if o.offset is not None:
@@ -205,7 +211,7 @@ def main():
             dev = pick_device(o.device or None)
         except Exception as exc:  # noqa: BLE001  (no playback device / WASAPI problem)
             logging.exception('no loopback device')
-            app_msg = QtWidgets.QSystemTrayIcon(app.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_MessageBoxWarning))
+            app_msg = QtWidgets.QSystemTrayIcon(app_icon)
             app_msg.show()
             app_msg.showMessage('매든 한글 자막', f'소리 출력 장치를 찾지 못했습니다. ({exc})', QtWidgets.QSystemTrayIcon.MessageIcon.Warning, 8000)
             QtCore.QTimer.singleShot(8000, app.quit)
@@ -234,7 +240,7 @@ def main():
         QtCore.QTimer.singleShot(int(o.exit_after * 1000), app.quit)
     tray = None
     if not o.offscreen and QtWidgets.QSystemTrayIcon.isSystemTrayAvailable():
-        icon = app.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_MediaVolume)
+        icon = app_icon
         tray = QtWidgets.QSystemTrayIcon(icon)
         tray.setToolTip('Madden NFL 27 한글 패치 - 중계 자막')
         menu = QtWidgets.QMenu()

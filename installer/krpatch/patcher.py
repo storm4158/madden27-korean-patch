@@ -768,7 +768,7 @@ class Patcher:
 
     # ------------------------------------------------------------------ install
     def install(self, components=COMPONENTS, dry_run=False, caption_font_path=None):
-        """-> result dict (see REPORT_W1.md). Raises PatchError / PatchCancelled."""
+        """-> result dict (see the development notes). Raises PatchError / PatchCancelled."""
         t0 = time.time()
         components = tuple(components)
         self._open_log('install')

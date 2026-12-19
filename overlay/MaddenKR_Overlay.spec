@@ -35,6 +35,7 @@ exe = EXE(
     console=False,                 # 콘솔 창 없음(상태·오류는 %LOCALAPPDATA%\MaddenKR\overlay\overlay.log, 트레이 아이콘)
     disable_windowed_traceback=False,
     version=os.path.join(HERE, "version_info.txt"),
+    icon=os.path.join(HERE, "..", "assets", "MaddenKR.ico"),   # OV16: 프로그램 아이콘(트레이 아이콘도 exe에서 이것을 꺼내 씀)
 )
 coll = COLLECT(
     exe,
