@@ -29,4 +29,4 @@ python build_app.py --data <자막 표 폴더>
 ```
 
 ## 출처
-`kocap/features.py`, `kocap/gamewatch.py`는 다른 분이 공개한 "매든 27 한글 자막 도구"(작성자 예이히밍, 사용 허락 받음)의 코드와 설계를 바탕으로 합니다. 자세한 내용은 [`../installer/release_files/NOTICE_captions.txt`](../installer/release_files/NOTICE_captions.txt)를 보세요.
+중계 자막 기능은 다른 분이 공개한 "매든 27 한글 자막 도구"(작성자 예이히밍, 사용 허락 받음)에서 아이디어와 출발점을 얻었습니다. `kocap/features.py`의 소리 처리 기본값과 `kocap/gamewatch.py`의 게임 감시 구조를 참고했고, 코드는 이 프로젝트에서 새로 작성했습니다. 자세한 내용은 [`../installer/release_files/NOTICE_captions.txt`](../installer/release_files/NOTICE_captions.txt)를 보세요.
