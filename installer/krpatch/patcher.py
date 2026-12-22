@@ -26,7 +26,7 @@ from .backup import BlobStore, BackupError
 from .journal import Journal, JournalError
 from .krpfile import Krp, KrpError
 
-INSTALLER_VERSION = '0.2.0'
+INSTALLER_VERSION = '0.2.1'
 sha256 = lambda b: hashlib.sha256(b).hexdigest()
 
 STAGES = {'recover': '중단된 작업 복구', 'scan': '상태 확인', 'relocate': '옮겨진 위치 찾기',

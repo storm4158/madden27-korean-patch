@@ -24,7 +24,7 @@ import multiprocessing
 import os
 import sys
 
-APP_VERSION = '0.2.0'           # 버전은 이 한 줄에서만 바꾼다 (MaddenKR_Setup.spec·build_release.py가 이 줄을 읽음)
+APP_VERSION = '0.2.1'           # 버전은 이 한 줄에서만 바꾼다 (MaddenKR_Setup.spec·build_release.py가 이 줄을 읽음)
 APP_TITLE = 'Madden NFL 27 한글 패치'
 REPO_URL = 'https://github.com/storm4158/madden27-korean-patch'
 PROG_DIRNAME = 'MaddenKR'

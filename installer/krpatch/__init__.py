@@ -13,7 +13,7 @@
     is_game_dir(path) -> bool
     judge(result) / judge_uninstall(result) -> {'code','level','title','text'}
     Paths(state_root=None), update_component(paths, name, info), purge(paths, logs=False)"""
-__version__ = '0.2.0'
+__version__ = '0.2.1'
 
 from .patcher import (Patcher, PatchError, PatchCancelled, Problem, STAGES, COMPONENTS,  # noqa: E402,F401
                       INSTALLER_VERSION, load_wmx_engine)

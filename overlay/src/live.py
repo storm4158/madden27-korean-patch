@@ -89,7 +89,7 @@ import traceback
 from ctypes import POINTER, WINFUNCTYPE, byref, c_int, c_void_p, sizeof
 from ctypes import wintypes as w
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 FROZEN = bool(getattr(sys, "frozen", False))
 HERE = os.path.dirname(os.path.abspath(sys.executable if FROZEN else __file__))     # 프로그램 폴더(설정 기본값·사전, 읽기 전용으로 취급)
 

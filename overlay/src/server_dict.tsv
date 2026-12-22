@@ -2849,3 +2849,858 @@ S2852	BLOCK PASS RUSH!	패스 러시 막아 냄!	label	OV16 [대문자] 플레�
 S2853	Juke! Spin!	주크! 스핀!	label	OV16 플레이 평가 배너(S881·S884 표기)
 S2854	Celeb Loco TD!	세리머니 터치다운!(Celeb Loco)	label	OV16 S2716의 대소문자 섞인 꼴(S2716은 대문자 OCR만 맞음)
 S2855	Celeb Loco	세리머니(Celeb Loco)	label	OV16 S2717의 대소문자 섞인 꼴(CELEB Loco)
+S2856	ACCESSIBILITY	접근성	label	OVSET [대문자] 탭
+S2857	PENALTIES	반칙	label	OVSET [대문자] 탭
+S2858	PLAYER SKILL	내 팀 실력	label	OVSET [대문자] 탭
+S2859	CPU SKILL	CPU 팀 실력	label	OVSET [대문자] 탭
+S2860	VISUAL FEEDBACK	화면 안내	label	OVSET [대문자] 탭
+S2861	AUDIO SETTINGS	소리 설정	label	OVSET [대문자] 탭
+S2862	GAME CONTROLS	게임 조작	label	OVSET [대문자] 탭
+S2863	AUTO-SUBS	자동 교체	label	OVSET [대문자] 탭
+S2864	GRAPHICS	그래픽	label	OVSET [대문자] 탭
+S2865	COACH ADJ	코치 조정	label	OVSET [대문자] 탭
+S2866	GAME OPTIONS	게임 옵션	label	OVSET [대문자] 탭
+S2867	ACCESSIBILITY SETTINGS	접근성 설정	label	OVSET [대문자] 탭
+S2868	OFFENSE GENERAL	공격 일반	label	OVSET [대문자] 구역
+S2869	DEFENSE GENERAL	수비 일반	label	OVSET [대문자] 구역
+S2870	COVERAGE STRATEGY	커버리지 전략	label	OVSET [대문자] 구역
+S2871	ZONE STRATEGY	지역 방어 전략	label	OVSET [대문자] 구역
+S2872	GAMEPLAY HELPERS	경기 도우미	label	OVSET [대문자] 구역
+S2873	PLAYBOOKS	플레이북	label	OVSET [대문자] 구역
+S2874	CAMERAS	카메라	label	OVSET [대문자] 구역
+S2875	PASSING MECHANICS	패스 조작 방식	label	OVSET [대문자] 구역
+S2876	TACKLE MECHANICS	태클 조작 방식	label	OVSET [대문자] 구역
+S2877	KICKING MECHANICS	킥 조작 방식	label	OVSET [대문자] 구역
+S2878	CATCHING MECHANICS	캐치 조작 방식	label	OVSET [대문자] 구역
+S2879	CUTSCENE VISUALS	컷신 그래픽	label	OVSET [대문자] 구역
+S2880	GLOBAL VISUALS	전체 그래픽	label	OVSET [대문자] 구역
+S2881	PLAYER SLIDERS	선수 능력 조정	label	OVSET [대문자] 구역
+S2882	WEAR AND TEAR	누적 피로	label	OVSET [대문자] 구역
+S2883	PASS DEFENSE	패스 수비	label	OVSET [대문자] 슬라이더 구역
+S2884	RUSH DEFENSE	런 수비	label	OVSET [대문자] 슬라이더 구역
+S2885	GAME STYLE	게임 스타일	label	OVSET [대문자] 게임 옵션
+S2886	DIFFICULTY	난이도	label	OVSET [대문자] 게임 옵션
+S2887	MENU NARRATION	메뉴 음성 안내	label	OVSET [대문자] 접근성
+S2888	VOICE CHAT	음성 채팅	label	OVSET [대문자] 접근성
+S2889	VOIP WINDOW	음성 채팅 창	label	OVSET [대문자] 접근성
+S2890	SUBTITLES	자막	label	OVSET [대문자] 접근성
+S2891	ENLARGE ON-FIELD GRAPHICS	필드 아이콘 크게	label	OVSET [대문자] 접근성
+S2892	CONTROLLER VIBRATION	패드 진동	label	OVSET [대문자] 접근성
+S2893	COLOR BLINDNESS	색각 보정	label	OVSET [대문자] 접근성
+S2894	BRIGHTNESS	밝기	label	OVSET [대문자] 접근성
+S2895	CONTRAST	대비	label	OVSET [대문자] 접근성
+S2896	VOIP TO TEXT MENU FADE	음성→글자 창 투명도	label	OVSET [대문자] 접근성
+S2897	VOIP TO TEXT MENU LOCATION	음성→글자 창 위치	label	OVSET [대문자] 접근성
+S2898	QUICK CHAT	빠른 채팅	label	OVSET [대문자] 접근성
+S2899	DYNAMIC CAMERA EFFECTS	화면 흔들림 효과	label	OVSET [대문자] 접근성
+S2900	Accessibility option for Superstar cinematic subtitles.	슈퍼스타 모드 영상 자막을 켜고 끄는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2901	Accessibility option to adjust colors for color blindness.	색각 이상에 맞게 화면 색을 바꾸는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2902	Accessibility option to adjust overall game brightness.	게임 화면 전체 밝기를 조절하는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2903	Accessibility option to adjust overall game contrast.	게임 화면 전체 대비를 조절하는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2904	Accessibility option to adjust position of VOIP to Text menu.	음성 채팅을 글자로 보여 주는 창의 위치를 정하는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2905	Accessibility option to adjust transparency of VOIP to Text menu. 100 is fully opaque, and 10 is mostly transparent.	음성 채팅을 글자로 보여 주는 창의 투명도를 정해요. 100은 완전히 불투명, 10은 거의 투명해요.	sentence	OVSET 접근성 설명
+S2906	Accessibility option to determine how much your controller vibrates.	패드 진동 세기를 정하는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2907	Accessibility option to enlarge on-field icons.	필드 위 아이콘을 크게 보여 주는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2908	Accessibility option to toggle menu narration. Audio is only available when connected to EA servers.	메뉴를 소리로 읽어 주는 기능을 켜고 끄는 접근성 옵션이에요. 소리는 EA 서버에 연결됐을 때만 나와요.	sentence	OVSET 접근성 설명
+S2909	Accessibility option to turn Quick Chat on or off.	빠른 채팅을 켜고 끄는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2910	If on, Quick Chat can be accessed with	켜면 이 버튼으로 빠른 채팅을 열어요:	sentence	OVSET 접근성 설명(버튼 그림 앞)
+S2911	Accessibility option to turn VOIP to Text menu on or off.	음성 채팅을 글자로 보여 주는 창을 켜고 끄는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2912	Accessibility option to turn dynamic and pulsing camera effects on or off.	화면이 흔들리거나 번쩍이는 카메라 효과를 켜고 끄는 접근성 옵션이에요.	sentence	OVSET 접근성 설명
+S2913	AUDIO	소리	label	OVSET [대문자] 소리
+S2914	MASTER VOLUME	전체 음량	label	OVSET [대문자] 소리
+S2915	AUDIO OUTPUT DEVICE TYPE	소리 출력 장치	label	OVSET [대문자] 소리
+S2916	AUDIO PRESETS	소리 모드	label	OVSET [대문자] 소리
+S2917	AMBIENCE	주변 소리	label	OVSET [대문자] 소리
+S2918	BROADCAST MUSIC	중계 음악	label	OVSET [대문자] 소리
+S2919	CINEMATIC DIALOGUE	영상 대사	label	OVSET [대문자] 소리
+S2920	CINEMATIC MUSIC	영상 음악	label	OVSET [대문자] 소리
+S2921	CROWD	관중	label	OVSET [대문자] 소리
+S2922	COMMENTARY	해설	label	OVSET [대문자] 소리
+S2923	PA ANNOUNCER	장내 방송	label	OVSET [대문자] 소리
+S2924	ON-FIELD SFX	필드 효과음	label	OVSET [대문자] 소리
+S2925	STADIUM MUSIC	경기장 음악	label	OVSET [대문자] 소리
+S2926	STADIUM SFX	경기장 효과음	label	OVSET [대문자] 소리
+S2927	MENU MUSIC	메뉴 음악	label	OVSET [대문자] 소리
+S2928	MENU SFX	메뉴 효과음	label	OVSET [대문자] 소리
+S2929	EA MUSIC	EA 음악	label	OVSET [대문자] 소리
+S2930	Adjusts the type of audio mix you will hear while playing.	경기 중에 듣는 소리 배합 방식을 바꿔요.	sentence	OVSET 소리 설명
+S2931	Choose the audio output device used by your system.	컴퓨터에서 쓰는 소리 출력 장치를 골라요.	sentence	OVSET 소리 설명
+S2932	Scales the overall volume of the game, same as turning up the volume on your set.	게임 전체 음량을 조절해요. TV 음량을 올리는 것과 같아요.	sentence	OVSET 소리 설명
+S2933	Enable or disable all voice chat in multiplayer modes.	멀티플레이 모드의 음성 채팅을 모두 켜거나 꺼요.	sentence	OVSET 소리 설명
+S2934	Scales the volume of the in-game commentary.	경기 해설 음량을 조절해요.	sentence	OVSET 소리 설명
+S2935	Scales the volume of the PA Announcer, Referee Penalties, and any other sounds that would be coming out of the stadium speakers.	장내 아나운서, 심판 반칙 선언 등 경기장 스피커에서 나오는 소리의 음량을 조절해요.	sentence	OVSET 소리 설명
+S2936	Scales the volume of the crowd, individual fans, and any other sounds coming from the stands.	관중 함성, 팬 한 명 한 명의 목소리 등 관중석에서 나오는 소리의 음량을 조절해요.	sentence	OVSET 소리 설명
+S2937	Scales the volume of the players, coaches, hits, ball sounds, footsteps, sidelines, referee whistles, and any other sound effects coming from down on the field.	선수·코치 목소리, 부딪히는 소리, 공 소리, 발소리, 사이드라인, 심판 호루라기 등 필드에서 나는 효과음 음량을 조절해요.	sentence	OVSET 소리 설명
+S2938	Scales the volume of the menu music.	메뉴 음악 음량을 조절해요.	sentence	OVSET 소리 설명
+S2939	Scales the volume of all menu sound effects.	메뉴 효과음 음량을 조절해요.	sentence	OVSET 소리 설명
+S2940	Scales the volume of the ambience.	주변 소리 음량을 조절해요.	sentence	OVSET 소리 설명
+S2941	Scales the volume of the broadcast music.	중계 음악 음량을 조절해요.	sentence	OVSET 소리 설명
+S2942	Scales the volume of the cinematic dialogue.	영상 속 대사 음량을 조절해요.	sentence	OVSET 소리 설명
+S2943	Scales the volume of the cinematic.	영상 소리 음량을 조절해요.	sentence	OVSET 소리 설명
+S2944	Scales the volume of the menu narration.	메뉴 음성 안내 음량을 조절해요.	sentence	OVSET 소리 설명
+S2945	Scales the volume of the stadium music.	경기장 음악 음량을 조절해요.	sentence	OVSET 소리 설명
+S2946	Scales the volume of the stadium sound effects.	경기장 효과음 음량을 조절해요.	sentence	OVSET 소리 설명
+S2947	WINDOW MODE	창 모드	label	OVSET [대문자] 그래픽
+S2948	FULLSCREEN MONITOR	전체 화면 모니터	label	OVSET [대문자] 그래픽
+S2949	RESOLUTION	해상도	label	OVSET [대문자] 그래픽
+S2950	MONITOR REFRESH RATE	모니터 주사율	label	OVSET [대문자] 그래픽
+S2951	FRAME RATE CAP	프레임 제한(FPS)	label	OVSET [대문자] 그래픽
+S2952	GRAPHICS ADAPTER	그래픽 카드	label	OVSET [대문자] 그래픽
+S2953	VSYNC	수직 동기화(VSync)	label	OVSET [대문자] 그래픽
+S2954	LIGHTING QUALITY	조명 품질	label	OVSET [대문자] 그래픽
+S2955	ADVANCED HAIR	고급 머리카락	label	OVSET [대문자] 그래픽
+S2956	SIDELINE QUALITY	사이드라인 품질	label	OVSET [대문자] 그래픽
+S2957	HIGHER TEXTURE QUALITY	고화질 텍스처	label	OVSET [대문자] 그래픽
+S2958	MESH QUALITY	모델(메시) 품질	label	OVSET [대문자] 그래픽
+S2959	CROWD QUALITY	관중 품질	label	OVSET [대문자] 그래픽
+S2960	SHADOW QUALITY	그림자 품질	label	OVSET [대문자] 그래픽
+S2961	GRASS	3D 잔디	label	OVSET [대문자] 그래픽
+S2962	VFX QUALITY	특수 효과(VFX) 품질	label	OVSET [대문자] 그래픽
+S2963	AMBIENT OCCLUSION	접촉 그림자(AO)	label	OVSET [대문자] 그래픽
+S2964	AMBIENT OCCLUSION QUALITY	접촉 그림자(AO) 품질	label	OVSET [대문자] 그래픽
+S2965	BLOOM	빛 번짐(블룸)	label	OVSET [대문자] 그래픽
+S2966	LENS FLARES	렌즈 빛 반사	label	OVSET [대문자] 그래픽
+S2967	HIGH RES CIRCULAR DOF	고해상 배경 흐림(DOF)	label	OVSET [대문자] 그래픽
+S2968	MOTION BLUR	움직임 흐림	label	OVSET [대문자] 그래픽
+S2969	PERFORMANCE OVERLAY	성능 표시(FPS)	label	OVSET [대문자] 그래픽
+S2970	DYNAMIC RESOLUTION SCALING	동적 해상도	label	OVSET [대문자] 그래픽
+S2971	Adjusts the overall precision and complexity of lighting calculations.	조명 계산의 정밀도와 복잡도를 전체적으로 조절해요.	sentence	OVSET 그래픽 설명
+S2972	Advanced hair simulates the appearance and movement of individual strands of hair. Sets the quantity of characters with advanced hair. Low will disable advanced hair.	고급 머리카락은 머리카락 한 올 한 올의 모습과 움직임을 흉내 내요. 이 효과를 쓸 인물 수를 정해요. 낮음(Low)이면 꺼져요.	sentence	OVSET 그래픽 설명
+S2973	Changes the display resolution for the game. The level of detail visible on the screen while playing is determined by the number of pixels it contains. Higher resolution increases the number of pixels displayed, which will result in a clearer image. This comes with a potential cost to performance. Note: Only available while Window Mode is in 'Fullscreen' or 'Borderless Window'.	게임 화면 해상도를 바꿔요. 화면의 세밀함은 픽셀 수로 정해져요. 해상도가 높을수록 픽셀이 많아져 화면이 선명해지지만 성능이 떨어질 수 있어요. 참고: 창 모드가 전체 화면(Fullscreen)이나 테두리 없는 창(Borderless Window)일 때만 바꿀 수 있어요.	sentence	OVSET 그래픽 설명
+S2974	Changes the display resolution for the game. The level of detail visible on the screen while playing is	게임 화면 해상도를 바꿔요. 화면의 세밀함은	sentence	OVSET 그래픽 설명(긴 문단 앞 조각, unknown에 뒤 조각이 따로 잡힘)
+S2975	determined by the number of pixels it contains. Higher resolution increases the number of pixels displayed, which will result in a clearer image. This comes with a potential cost to performance. Note: Only available while Window Mode is in 'Fullscreen' or 'Borderless Window'.	픽셀 수로 정해져요. 해상도가 높을수록 화면이 선명해지지만 성능이 떨어질 수 있어요. 참고: 창 모드가 전체 화면(Fullscreen)이나 테두리 없는 창(Borderless Window)일 때만 바꿀 수 있어요.	sentence	OVSET 그래픽 설명(긴 문단 뒤 조각, unknown에 따로 잡힘)
+S2976	Fullscreen: In this mode, the game will render on the entire screen. Borderless Windowed: In this mode, the game will render in a window as in windowed mode, but without the window bar or borders. It cannot be resized or moved around on your screen. Windowed: In this mode, the game will render in a resizable window.	전체 화면: 게임이 화면 전체에 그려져요. 테두리 없는 창: 창 모드처럼 창 안에 그려지지만 제목 표시줄과 테두리가 없고, 크기를 바꾸거나 옮길 수 없어요. 창 모드: 크기를 바꿀 수 있는 창에 그려져요.	sentence	OVSET 그래픽 설명
+S2977	Switches between Fullscreen, Borderless Windowed and Windowed modes. You can press ALT + ENTER at any time to switch between Fullscreen and Windowed modes.	전체 화면·테두리 없는 창·창 모드 중에서 골라요. ALT + ENTER를 누르면 언제든 전체 화면과 창 모드를 오갈 수 있어요.	sentence	OVSET 그래픽 설명
+S2978	Selects which connected display the game renders on when using Fullscreen or Borderless Windowed mode. Change this setting if you have multiple monitors and want the game to appear on a specific screen. Note: Only applied when Window Mode is set to 'Fullscreen' or 'Borderless Window'.	전체 화면이나 테두리 없는 창 모드에서 게임을 띄울 모니터를 골라요. 모니터가 여러 대이고 특정 화면에 띄우고 싶을 때 바꾸세요. 참고: 창 모드가 전체 화면이나 테두리 없는 창일 때만 적용돼요.	sentence	OVSET 그래픽 설명
+S2979	Selects the refresh rate the monitor runs at when in Fullscreen mode. The list of available rates depends on the selected resolution and monitor. Auto: Uses the refresh rate configured in your OS display settings for the selected monitor.	전체 화면 모드에서 모니터가 동작할 주사율을 골라요. 고를 수 있는 값은 해상도와 모니터에 따라 달라요. 자동(Auto): 운영체제 디스플레이 설정에서 그 모니터에 정해 둔 주사율을 써요.	sentence	OVSET 그래픽 설명
+S2980	Note: In window or borderless window modes, the refresh rate shown is the one configured in your OS for the selected monitor.	참고: 창 모드나 테두리 없는 창 모드에서는 운영체제에서 그 모니터에 정해 둔 주사율이 표시돼요.	sentence	OVSET 그래픽 설명
+S2981	Sets the target FPS (frames per second) for your game. Higher targets provide smoother gameplay but increase hardware stress. Note: 'Auto (60 / 30 FPS)' uses 30 FPS in cutscenes and 60 FPS during gameplay. 'Auto (120 / 60 FPS)' uses 60 FPS in cutscenes and 120 FPS during gameplay.	게임의 목표 FPS(초당 프레임 수)를 정해요. 높을수록 부드럽지만 하드웨어 부담이 커져요. 참고: '자동(60 / 30 FPS)'은 컷신 30, 경기 중 60 FPS이고, '자동(120 / 60 FPS)'은 컷신 60, 경기 중 120 FPS예요.	sentence	OVSET 그래픽 설명
+S2982	Select the Graphics Adapter to use.	사용할 그래픽 카드를 골라요.	sentence	OVSET 그래픽 설명
+S2983	NOTE: This setting will get applied when the game is restarted.	참고: 이 설정은 게임을 다시 시작해야 적용돼요.	sentence	OVSET 그래픽 설명
+S2984	Synchronizes the game's framerate with the display's refresh rate in order to prevent screen tearing. Note: If a Frame Rate Cap is set, V-Sync will prioritize syncing to that target. If 'Uncapped' is selected, it will sync to your monitor's refresh rate.	화면 찢어짐을 막으려고 게임 프레임을 모니터 주사율에 맞춰요. 참고: 프레임 제한을 정해 두면 그 값에 먼저 맞추고, 제한 없음(Uncapped)이면 모니터 주사율에 맞춰요.	sentence	OVSET 그래픽 설명
+S2985	Provides an enhanced contrast range for more realistic lighting.	명암 범위를 넓혀 더 사실적인 조명을 보여 줘요.	sentence	OVSET 그래픽 설명(HDR)
+S2986	To Enable: Set to Auto and ensure Windows HDR is turned On in your OS settings. If your display does not support HDR, this setting will remain inactive.	켜는 법: 자동(Auto)으로 두고 Windows 설정에서 HDR을 켜세요. 모니터가 HDR을 지원하지 않으면 이 설정은 작동하지 않아요.	sentence	OVSET 그래픽 설명(HDR)
+S2987	Set the rendering quality for the cutscene settings below.	아래 컷신 설정들의 그래픽 품질을 한꺼번에 정해요.	sentence	OVSET 그래픽 설명
+S2988	Set the rendering quality for the gameplay settings below.	아래 경기 중 설정들의 그래픽 품질을 한꺼번에 정해요.	sentence	OVSET 그래픽 설명
+S2989	Set the rendering quality for all settings below.	아래 모든 설정의 그래픽 품질을 한꺼번에 정해요.	sentence	OVSET 그래픽 설명
+S2990	NOTE: Some settings will need the game re-entered before being applied if changed while in a game.	참고: 경기 중에 바꾸면 경기에 다시 들어가야 적용되는 설정도 있어요.	sentence	OVSET 그래픽 설명
+S2991	Set the quality of meshes. Controls the geometric complexity of 3D models and the distance at which high-detail versions are displayed. Higher settings resulting in more detailed objects, while lower settings might improve performance.	모델(메시) 품질을 정해요. 3D 모델이 얼마나 세밀한지, 고화질 모델을 어느 거리까지 보여 줄지 정해요. 높을수록 물체가 세밀하고, 낮추면 성능이 좋아질 수 있어요.	sentence	OVSET 그래픽 설명
+S2992	Sets the visual fidelity of stadium crowds.	경기장 관중의 그래픽 품질을 정해요.	sentence	OVSET 그래픽 설명
+S2993	Controls the clarity and detail of shadows cast by objects and characters.	물체와 인물이 드리우는 그림자의 선명도와 세밀함을 정해요.	sentence	OVSET 그래픽 설명
+S2994	Toggles the rendering of individual 3D blades of grass across the field.	필드 잔디를 한 가닥씩 3D로 그릴지 정해요.	sentence	OVSET 그래픽 설명
+S2995	The VFX (Visual Effects) settings allow you to control the quality of environmental effects like weather (rain/snow), lighting, and particle effects to optimize performance.	특수 효과(VFX) 설정으로 날씨(비·눈), 조명, 입자 효과 같은 환경 효과의 품질을 조절해 성능을 맞춰요.	sentence	OVSET 그래픽 설명
+S2996	Controls the fidelity of the selected Ambient Occlusion method.	고른 접촉 그림자(AO) 방식의 품질을 정해요.	sentence	OVSET 그래픽 설명
+S2997	Determines the method used for soft environmental shadowing. Choose Screen Space for maximum performance, or Ground Truth for a balance of fidelity and speed. Ambient Occlusion adds soft 'contact shadows' where objects meet, such as players' cleats on the turf or equipment against jerseys. This provides a sense of depth and weight to the scene.	부드러운 접촉 그림자를 만드는 방식을 정해요. 성능 우선이면 Screen Space, 품질과 속도의 균형이면 Ground Truth를 고르세요. 접촉 그림자(AO)는 축구화가 잔디에 닿는 곳, 장비가 유니폼에 닿는 곳처럼 물체가 맞닿는 자리에 부드러운 그림자를 더해 장면에 깊이와 무게감을 줘요.	sentence	OVSET 그래픽 설명
+S2998	Controls the 'glow' effect from bright light sources, such as stadium floodlights and sun reflections on helmets.	경기장 조명, 헬멧에 비친 햇빛 같은 밝은 빛 주변의 빛 번짐 효과를 정해요.	sentence	OVSET 그래픽 설명
+S2999	Simulates light scattering within the camera lens when looking toward bright stadium lights or the sun.	밝은 경기장 조명이나 해를 볼 때 카메라 렌즈 안에서 빛이 퍼지는 효과를 흉내 내요.	sentence	OVSET 그래픽 설명
+S3000	Enables a high-fidelity 'Bokeh' effect for out-of-focus areas. This creates soft, circular light patterns in the background during replays and cinematic moments.	초점이 안 맞는 곳에 고품질 '보케'(둥근 빛 번짐) 효과를 써요. 리플레이와 영상 장면에서 배경에 부드럽고 둥근 빛 무늬가 생겨요.	sentence	OVSET 그래픽 설명
+S3001	Controls the quantity of sideline characters and interactions.	사이드라인 인물 수와 움직임 양을 정해요.	sentence	OVSET 그래픽 설명
+S3002	Increases the resolution of streamed textures across the game, for all visible surfaces.	게임 전체에서 보이는 모든 표면의 텍스처 해상도를 높여요.	sentence	OVSET 그래픽 설명
+S3003	Turns the performance overlay on or off. The overlay displays the current FPS (frames per second).	성능 표시를 켜거나 꺼요. 현재 FPS(초당 프레임 수)를 보여 줘요.	sentence	OVSET 그래픽 설명
+S3004	Turn motion blur on or off.	움직임 흐림 효과를 켜거나 꺼요.	sentence	OVSET 그래픽 설명
+S3005	Enable Dynamic Resolution Scaling. Auto will dynamically chose the minimum internal resolution when appropriate within the game.	동적 해상도를 켜요. 자동(Auto)이면 게임이 상황에 맞춰 내부 해상도를 낮춰요.	sentence	OVSET 그래픽 설명
+S3006	PLAY CLOCK	작전 시간 제한(플레이 클락)	label	OVSET [대문자] 게임 옵션
+S3007	INJURIES	부상	label	OVSET [대문자] 게임 옵션
+S3008	FATIGUE	피로	label	OVSET [대문자] 게임 옵션
+S3009	PLAYER SPEED PARITY SCALE	선수 속도 차이 조절	label	OVSET [대문자] 게임 옵션
+S3010	PHYSICS BASED TACKLING RESULTS	물리 태클 결과	label	OVSET [대문자] 게임 옵션
+S3011	PRECIPITATION CATCH CHANCE SCALE	비·눈: 캐치 확률 영향	label	OVSET [대문자] 게임 옵션
+S3012	PRECIPITATION PASS ACCURACY SCALE	비·눈: 패스 정확도 영향	label	OVSET [대문자] 게임 옵션
+S3013	PRECIPITATION PASS STRENGTH SCALE	비·눈: 패스 힘 영향	label	OVSET [대문자] 게임 옵션
+S3014	PRECIPITATION BROKEN TACKLE SCALE	비·눈: 태클 뿌리치기 영향	label	OVSET [대문자] 게임 옵션
+S3015	PRECIPITATION KICKING ACCURACY SCALE	비·눈: 킥 정확도 영향	label	OVSET [대문자] 게임 옵션
+S3016	PRECIPITATION KICKING STRENGTH SCALE	비·눈: 킥 힘 영향	label	OVSET [대문자] 게임 옵션
+S3017	PRECIPITATION SLIP SCALE	비·눈: 미끄러짐 영향	label	OVSET [대문자] 게임 옵션
+S3018	PRECIPITATION MOVEMENT PENALTY SCALE	비·눈: 움직임 둔화 영향	label	OVSET [대문자] 게임 옵션
+S3019	OFFENSIVE PLAYBOOK	공격 플레이북	label	OVSET [대문자] 게임 옵션
+S3020	DEFENSIVE PLAYBOOK	수비 플레이북	label	OVSET [대문자] 게임 옵션
+S3021	EVEN TEAMS	팀 전력 맞추기	label	OVSET [대문자] 게임 옵션
+S3022	NFL LAUNCH PLAYBOOKS	출시 때 플레이북 쓰기	label	OVSET [대문자] 게임 옵션
+S3023	COIN TOSS 1ST CHOICE	동전 던지기 1순위	label	OVSET [대문자] 게임 옵션
+S3024	COIN TOSS 2ND CHOICE	동전 던지기 2순위	label	OVSET [대문자] 게임 옵션
+S3025	FAVORITE TEAM	응원 팀	label	OVSET [대문자] 게임 옵션
+S3026	CONTROL SCHEME	조작 방식	label	OVSET [대문자] 게임 옵션
+S3027	TACKLE IMPACT SCALE	태클 충격 배율	label	OVSET [대문자] 누적 피로
+S3028	CATCH TACKLE IMPACT SCALE	캐치 직후 태클 충격 배율	label	OVSET [대문자] 누적 피로
+S3029	HITSTICK TACKLE IMPACT SCALE	히트 스틱 태클 충격 배율	label	OVSET [대문자] 누적 피로
+S3030	CUTSTICK TACKLE IMPACT SCALE	컷 스틱 태클 충격 배율	label	OVSET [대문자] 누적 피로
+S3031	DEFENDER TACKLE ADVANTAGE SCALE	수비수 태클 우위 배율	label	OVSET [대문자] 누적 피로
+S3032	SACK IMPACT SCALE	색 충격 배율	label	OVSET [대문자] 누적 피로
+S3033	BLOCK IMPACT SCALE	블록 충격 배율	label	OVSET [대문자] 누적 피로
+S3034	IMPACT BLOCK IMPACT SCALE	강한 블록 충격 배율	label	OVSET [대문자] 누적 피로
+S3035	PER-PLAY RECOVERY	플레이마다 회복	label	OVSET [대문자] 누적 피로
+S3036	PER-TIMEOUT RECOVERY	타임아웃 때 회복	label	OVSET [대문자] 누적 피로
+S3037	PER-QUARTER RECOVERY	쿼터마다 회복	label	OVSET [대문자] 누적 피로
+S3038	HALFTIME RECOVERY	하프타임 회복	label	OVSET [대문자] 누적 피로
+S3039	HEALING RESERVE POOL SCALE	경기당 회복 총량 배율	label	OVSET [대문자] 누적 피로
+S3040	Select the game difficulty level.	게임 난이도를 골라요.	sentence	OVSET 게임 옵션 설명
+S3041	Arcade: Frequent, exciting highlight-reel plays. Limited penalties, no injuries, no fatigue - just high-scoring gameplay.	아케이드: 화끈한 명장면이 자주 나와요. 반칙은 적고 부상·피로는 없어서 점수가 많이 나는 경기예요.	sentence	OVSET 게임 스타일 설명
+S3042	Simulation: Authentic NFL style that plays true to player and team ratings. Penalties, injuries, and fatigue reflect real-life and there's potential to experience the unexpected.	시뮬레이션: 선수·팀 능력치대로 흘러가는 실제 NFL 같은 경기예요. 반칙·부상·피로도 실제처럼 일어나고, 예상 못 한 일도 생겨요.	sentence	OVSET 게임 스타일 설명
+S3043	Competitive: Online Ranked and Tournament default where stick-skills are king. No injuries, dampened fatigue, and only player-controlled penalties for H2H competition.	경쟁: 온라인 랭크전·토너먼트 기본값으로 조작 실력이 가장 중요해요. 부상은 없고 피로는 줄며, 1:1 대결이라 선수가 직접 저지른 반칙만 불려요.	sentence	OVSET 게임 스타일 설명
+S3044	Competitive play requires use of Multi-Meter.	경쟁 스타일에서는 멀티 미터(Multi-Meter)를 써야 해요.	sentence	OVSET 게임 스타일 설명
+S3045	Modify the overall chance of injuries in game. A setting of 0 will disable them entirely.	경기 중 부상이 나올 확률을 조절해요. 0이면 부상이 아예 없어요.	sentence	OVSET 게임 옵션 설명
+S3046	Enable or disable Wear and Tear feature.	누적 피로(Wear and Tear) 기능을 켜거나 꺼요.	sentence	OVSET 누적 피로 설명
+S3047	Scale the impact of physics collisions of normal tackles for Wear and Tear.	일반 태클의 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3048	Scale the impact of physics collisions of catch tackles for Wear and Tear.	공을 잡자마자 당한 태클의 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3049	Scale the impact of physics collisions of HitStick tackles for Wear and Tear.	히트 스틱(강한 태클)의 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3050	Scale the impact of physics collisions of CutStick tackles for Wear and Tear.	컷 스틱 태클의 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3051	Scale the impact of physics based on tackler advantage for Wear and Tear.	태클하는 쪽이 유리한 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3052	Scale the impact of physics collisions of sacks for Wear and Tear.	색(QB 태클)의 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3053	Scale the impact of physics collisions of normal blocks for Wear and Tear.	일반 블록의 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3054	Scale the impact of physics collisions of impact blocks for Wear and Tear.	강한 블록의 충돌이 누적 피로에 주는 영향을 조절해요.	sentence	OVSET 누적 피로 설명
+S3055	Wear recovery scale during normal tempo plays	보통 속도 플레이 사이의 누적 피로 회복 배율	sentence	OVSET 누적 피로 설명
+S3056	Wear recovery scale during a timeout	타임아웃 동안의 누적 피로 회복 배율	sentence	OVSET 누적 피로 설명
+S3057	Wear recovery scale at the end of a quarter	쿼터가 끝날 때의 누적 피로 회복 배율	sentence	OVSET 누적 피로 설명
+S3058	Wear recovery scale at halftime	하프타임의 누적 피로 회복 배율	sentence	OVSET 누적 피로 설명
+S3059	Scale the amount of healing that can be done per game (0 being no healing, 100 being most healing allowed).	한 경기에서 회복할 수 있는 양을 조절해요(0은 회복 없음, 100은 가장 많이 회복).	sentence	OVSET 누적 피로 설명
+S3060	Modify the amount of fatigue applied to players during gameplay. A lower value means players will fatigue slower.	경기 중 선수가 지치는 정도를 조절해요. 낮을수록 천천히 지쳐요.	sentence	OVSET 게임 옵션 설명
+S3061	Increase or decrease the minimum in-game speed for players. A lower number creates a greater separation between the fastest and slowest players.	경기 중 선수 최저 속도를 올리거나 내려요. 낮을수록 가장 빠른 선수와 가장 느린 선수의 차이가 커져요.	sentence	OVSET 게임 옵션 설명
+S3062	Determines who is favored when calculating the collision angle and magnitude coming from a physics based tackle. Lower values favor ball carriers getting knocked backwards, higher values favor ball carriers getting extra yards, and balanced values rely more on ratings and attributes.	물리 태클에서 부딪히는 각도와 힘을 계산할 때 누구를 유리하게 할지 정해요. 낮으면 공을 든 선수가 뒤로 밀리고, 높으면 공을 든 선수가 몇 야드 더 나아가며, 중간이면 능력치를 더 따라요.	sentence	OVSET 게임 옵션 설명
+S3063	Scales the amount precipitation has an impact on catch chances.	비·눈이 캐치 확률에 주는 영향을 조절해요.	sentence	OVSET 게임 옵션 설명
+S3064	Scales the amount precipitation has an impact on passing accuracy.	비·눈이 패스 정확도에 주는 영향을 조절해요.	sentence	OVSET 게임 옵션 설명
+S3065	Scales the amount precipitation has an impact on throw power.	비·눈이 던지는 힘에 주는 영향을 조절해요.	sentence	OVSET 게임 옵션 설명
+S3066	Scales the amount precipitation has an impact on the chance of a broken tackle.	비·눈이 태클을 뿌리칠 확률에 주는 영향을 조절해요.	sentence	OVSET 게임 옵션 설명
+S3067	Scales the amount precipitation has an impact on kicking accuracy.	비·눈이 킥 정확도에 주는 영향을 조절해요.	sentence	OVSET 게임 옵션 설명
+S3068	Scales the amount precipitation has an impact on kicking power.	비·눈이 킥 힘에 주는 영향을 조절해요.	sentence	OVSET 게임 옵션 설명
+S3069	Scales the amount precipitation has an impact on players slipping during initial moves, cuts, etc.	비·눈 때문에 출발·방향 전환 중 선수가 미끄러지는 정도를 조절해요.	sentence	OVSET 게임 옵션 설명
+S3070	Scales the amount precipitation has an impact on speed, acceleration, and change of direction.	비·눈이 속도·가속·방향 전환에 주는 영향을 조절해요.	sentence	OVSET 게임 옵션 설명
+S3071	Ensure any two teams are competitive by raising the player ratings of the lower rated team to compensate.	약한 팀 선수 능력치를 올려서 어떤 두 팀이든 비슷하게 겨루게 해요.	sentence	OVSET 게임 옵션 설명
+S3072	Choose the offensive playbook to be the default selection when going into game.	경기에 들어갈 때 기본으로 고를 공격 플레이북을 정해요.	sentence	OVSET 게임 옵션 설명
+S3073	Choose the defensive playbook to be the default selection when going into game.	경기에 들어갈 때 기본으로 고를 수비 플레이북을 정해요.	sentence	OVSET 게임 옵션 설명
+S3074	These playbooks will not be updated with new plays or formations. Base team playbooks will receive updates during the NFL season based on what the team is doing.	이 플레이북에는 새 작전·대형이 추가되지 않아요. 기본 팀 플레이북은 NFL 시즌 동안 그 팀이 실제로 쓰는 작전에 맞춰 업데이트돼요.	sentence	OVSET 게임 옵션 설명
+S3075	Choose which option you want when you win the flip in coin toss. All the choices are for starting the 1st half.	동전 던지기에서 이겼을 때 고를 것을 정해요. 모든 선택은 전반 시작에 적용돼요.	sentence	OVSET 게임 옵션 설명
+S3076	Choose which option you want when you don't get your first choice. All the choices are for starting the 1st half.	1순위를 고르지 못했을 때 고를 것을 정해요. 모든 선택은 전반 시작에 적용돼요.	sentence	OVSET 게임 옵션 설명
+S3077	Select your favorite team to be used as the default team throughout the interface.	메뉴 곳곳에서 기본 팀으로 쓸 응원 팀을 골라요.	sentence	OVSET 게임 옵션 설명
+S3078	Enable or disable the play clock. Setting this option to 'Off at Playcall' will turn the play clock off whenever a user player is at the playcall screen.	작전 시간 제한(플레이 클락)을 켜거나 꺼요. 'Off at Playcall'이면 사용자가 작전 선택 화면에 있는 동안 플레이 클락이 꺼져요.	sentence	OVSET 게임 옵션 설명
+S3079	Enable or disable the play clock.	작전 시간 제한(플레이 클락)을 켜거나 꺼요.	sentence	OVSET 게임 옵션 설명
+S3080	Speed up the clock after play call if a play was chosen quickly. This setting does not apply to Franchise Mode.	작전을 빨리 고르면 그 뒤 경기 시계를 빨리 돌려요. 프랜차이즈 모드에는 적용되지 않아요.	sentence	OVSET 게임 옵션 설명
+S3081	The play clock is run down to this time after a play is selected.	작전을 고르면 플레이 클락을 이 시간까지 줄여요.	sentence	OVSET 게임 옵션 설명
+S3082	Requires the Accelerated Clock setting to be [ON]	시계 빨리 돌리기(Accelerated Clock)가 켜져 있어야 해요	sentence	OVSET 게임 옵션 설명
+S3083	Change the length of the quarters.	쿼터 길이를 바꿔요.	sentence	OVSET 게임 옵션 설명
+S3084	Turn on or off the coaching tips that pop up during gameplay.	경기 중에 뜨는 코칭 팁을 켜거나 꺼요.	sentence	OVSET 게임 옵션 설명
+S3085	When set to On, the options in Play Call show and hide based on Skill Level. Turn this setting OFF to have all options available in all Skill Levels.	켜면 작전 선택 화면의 옵션이 난이도에 따라 보이거나 숨어요. 끄면 모든 난이도에서 모든 옵션을 쓸 수 있어요.	sentence	OVSET 게임 옵션 설명
+S3086	OFFSIDE	오프사이드(수비가 먼저 넘어옴)	label	OVSET [대문자] 반칙
+S3087	FALSE START	부정 출발(공격수가 스냅 전에 움직임)	label	OVSET [대문자] 반칙
+S3088	OFFENSIVE HOLDING	공격 홀딩(붙잡기)	label	OVSET [대문자] 반칙
+S3089	DEFENSIVE HOLDING	수비 홀딩(붙잡기)	label	OVSET [대문자] 반칙
+S3090	FACEMASK	페이스마스크(헬멧 창살 잡기)	label	OVSET [대문자] 반칙
+S3091	ILLEGAL BLOCK IN THE BACK	등 뒤 불법 블록	label	OVSET [대문자] 반칙
+S3092	ROUGHING THE PASSER	패서 러핑(던진 QB를 거칠게 침)	label	OVSET [대문자] 반칙
+S3093	DEFENSIVE PASS INTERFERENCE	수비 패스 방해	label	OVSET [대문자] 반칙
+S3094	OFFENSIVE PASS INTERFERENCE	공격 패스 방해	label	OVSET [대문자] 반칙
+S3095	INELIGIBLE RECEIVER DOWNFIELD	무자격 리시버 전진	label	OVSET [대문자] 반칙
+S3096	KICK CATCH INTERFERENCE	킥 캐치 방해	label	OVSET [대문자] 반칙
+S3097	INTENTIONAL GROUNDING	고의 그라운딩(일부러 땅에 던지기)	label	OVSET [대문자] 반칙
+S3098	ROUGHING THE KICKER	키커 러핑(키커를 넘어뜨림)	label	OVSET [대문자] 반칙
+S3099	RUNNING INTO THE KICKER	키커 충돌	label	OVSET [대문자] 반칙
+S3100	ILLEGAL CONTACT	불법 접촉	label	OVSET [대문자] 반칙
+S3101	Modifies base chance per play for CPU defenders to go offsides, including Neutral Zone Infraction and Encroachment. Frequency at Normal setting is based on NFL data.	CPU 수비수가 오프사이드(중립 지역 침범·인크로치먼트 포함)를 저지를 플레이당 기본 확률을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3102	Modifies base chance per play for CPU players to false start. Frequency at Normal setting is based on NFL data.	CPU 선수가 부정 출발(스냅 전에 움직임)을 저지를 플레이당 기본 확률을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3103	Modifies base chance per play for offensive holding to occur. Frequency at Normal setting is based on NFL data.	공격 홀딩(붙잡기)이 나올 플레이당 기본 확률을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3104	Modifies base chance per play for defensive holding to occur. Frequency at Normal setting is based on NFL data.	수비 홀딩(붙잡기)이 나올 플레이당 기본 확률을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3105	Modifies base chance per play for facemask penalties to occur. Frequency at Normal setting is based on NFL data.	페이스마스크(헬멧 창살 잡기) 반칙이 나올 플레이당 기본 확률을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3106	Modifies base chance per pass play for defensive pass interference to occur. Frequency at Normal setting is based on NFL data.	수비 패스 방해가 나올 패스 플레이당 기본 확률을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3107	Modifies base chance per play for illegal block in the back to occur. Frequency at Normal setting is based on NFL data.	등 뒤 불법 블록이 나올 플레이당 기본 확률을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3108	Modifies timer between the throw and QB hit when contact occurs that knocks the QB to the ground after the throw. Frequency at Normal setting is based on NFL data.	공을 던진 QB를 넘어뜨렸을 때 패서 러핑으로 볼 '던진 뒤 부딪히기까지의 시간'을 바꿔요. 보통(Normal)일 때 빈도는 실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명
+S3109	Determines if offensive pass interference will be called or ignored when it occurs.	공격 패스 방해가 나오면 반칙을 선언할지 넘어갈지 정해요.	sentence	OVSET 반칙 설명
+S3110	Determines if kick catch interference and fair catch interference will be called or ignored when either occurs.	킥 캐치 방해나 페어 캐치 방해가 나오면 반칙을 선언할지 넘어갈지 정해요.	sentence	OVSET 반칙 설명
+S3111	Determines if intentional grounding will be called or ignored when it occurs.	고의 그라운딩(일부러 땅에 던지기)이 나오면 반칙을 선언할지 넘어갈지 정해요.	sentence	OVSET 반칙 설명
+S3112	Determines if roughing the kicker will be called or ignored when contact occurs that knocks the kicker or punter to the ground after a kick.	킥 뒤에 키커나 펀터를 넘어뜨리면 키커 러핑 반칙을 선언할지 넘어갈지 정해요.	sentence	OVSET 반칙 설명
+S3113	Determines if running into the kicker will be called or ignored when contact occurs that does not knock the kicker or punter to the ground after a kick.	킥 뒤에 키커나 펀터와 부딪혔지만 넘어뜨리지 않았을 때 키커 충돌 반칙을 선언할지 넘어갈지 정해요.	sentence	OVSET 반칙 설명
+S3114	Determines if ineligible receiver downfield will be called or ignored when it occurs.	무자격 리시버 전진(패스 전에 라인 선수가 너무 앞으로 나감)이 나오면 반칙을 선언할지 넘어갈지 정해요.	sentence	OVSET 반칙 설명
+S3115	Determines if illegal contact will be called or ignored when it occurs.	불법 접촉(패스 전에 리시버를 5야드 밖에서 건드림)이 나오면 반칙을 선언할지 넘어갈지 정해요.	sentence	OVSET 반칙 설명
+S3116	Modifies base chance	기본 확률을 바꿔요	sentence	OVSET 반칙 설명 첫 줄 조각(unknown 8회, 문단이 나뉘어 잡힐 때)
+S3117	based on NFL data.	실제 NFL 자료를 따라요.	sentence	OVSET 반칙 설명 끝 줄 조각(unknown 8회, 문단이 나뉘어 잡힐 때)
+S3118	QB ACCURACY	QB 정확도	label	OVSET [대문자] 슬라이더
+S3119	PASS BLOCKING	패스 블로킹	label	OVSET [대문자] 슬라이더
+S3120	WR CATCHING	WR 캐치	label	OVSET [대문자] 슬라이더
+S3121	RUN BLOCKING	런 블로킹	label	OVSET [대문자] 슬라이더
+S3122	BALL SECURITY	공 지키기(펌블 방지)	label	OVSET [대문자] 슬라이더
+S3123	REACTION TIME	반응 속도	label	OVSET [대문자] 슬라이더
+S3124	INTERCEPTIONS	인터셉트	label	OVSET [대문자] 슬라이더
+S3125	PASS COVERAGE	패스 커버리지	label	OVSET [대문자] 슬라이더
+S3126	FG POWER	필드골 킥 힘	label	OVSET [대문자] 슬라이더
+S3127	FG ACCURACY	필드골 정확도	label	OVSET [대문자] 슬라이더
+S3128	PUNT POWER	펀트 힘	label	OVSET [대문자] 슬라이더
+S3129	PUNT ACCURACY	펀트 정확도	label	OVSET [대문자] 슬라이더
+S3130	KICKOFF POWER	킥오프 힘	label	OVSET [대문자] 슬라이더
+S3131	This slider adjusts how accurate quarterbacks are.	QB 패스가 얼마나 정확한지 조절해요.	sentence	OVSET 슬라이더 설명
+S3132	This slider adjusts how accurate CPU quarterbacks are.	CPU QB 패스가 얼마나 정확한지 조절해요.	sentence	OVSET 슬라이더 설명
+S3133	This slider adjusts how effective pass blocking is.	패스 블로킹(QB 지키기)이 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3134	This slider adjusts how effective CPU pass blocking is.	CPU 패스 블로킹(QB 지키기)이 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3135	This slider adjusts how effective you are at catching.	내 팀이 공을 얼마나 잘 잡는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3136	This slider adjusts how effective the CPU is at catching.	CPU 팀이 공을 얼마나 잘 잡는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3137	This slider adjusts how effective run blocking is.	런 블로킹(달릴 길 열기)이 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3138	This slider adjusts how effective CPU run blocking is.	CPU 런 블로킹(달릴 길 열기)이 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3139	This slider adjusts the ability for you to hold onto the ball. Move this to the left to cause more fumbles.	내 팀이 공을 놓치지 않는 능력을 조절해요. 왼쪽으로 옮길수록 펌블(공 놓침)이 늘어요.	sentence	OVSET 슬라이더 설명
+S3140	This slider adjusts the ability for the CPU to hold onto the ball. Move this to the left to cause more fumbles.	CPU 팀이 공을 놓치지 않는 능력을 조절해요. 왼쪽으로 옮길수록 펌블(공 놓침)이 늘어요.	sentence	OVSET 슬라이더 설명
+S3141	This slider adjusts reaction time in pass coverage.	패스 수비 때 반응 속도를 조절해요.	sentence	OVSET 슬라이더 설명
+S3142	This slider adjusts CPU reaction time in pass coverage.	CPU 패스 수비 반응 속도를 조절해요.	sentence	OVSET 슬라이더 설명
+S3143	This slider increases or decreases the rate of successful catches on interception attempts by the defense.	수비가 인터셉트를 노릴 때 공을 잡아 내는 비율을 높이거나 낮춰요.	sentence	OVSET 슬라이더 설명
+S3144	This slider increases or decreases the rate of successful catches on interception attempts by the CPU defense.	CPU 수비가 인터셉트를 노릴 때 공을 잡아 내는 비율을 높이거나 낮춰요.	sentence	OVSET 슬라이더 설명
+S3145	This slider adjusts how effective pass coverage is.	패스 커버리지(패스 막기)가 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3146	This slider adjusts how effective the CPU is at pass coverage.	CPU 패스 커버리지(패스 막기)가 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3147	This slider adjusts how effective tackling is.	태클이 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3148	This slider adjusts how effective CPU tackling is.	CPU 태클이 얼마나 잘 되는지 조절해요.	sentence	OVSET 슬라이더 설명
+S3149	This slider adjusts the length of field goals.	필드골 비거리를 조절해요.	sentence	OVSET 슬라이더 설명
+S3150	This slider adjusts the accuracy of field goals.	필드골 정확도를 조절해요.	sentence	OVSET 슬라이더 설명
+S3151	This slider adjusts the length of punts.	펀트 비거리를 조절해요.	sentence	OVSET 슬라이더 설명
+S3152	This slider adjusts the accuracy of punts.	펀트 정확도를 조절해요.	sentence	OVSET 슬라이더 설명
+S3153	This slider adjusts the length of kickoffs.	킥오프 비거리를 조절해요.	sentence	OVSET 슬라이더 설명
+S3154	ON-FIELD VISUAL FEEDBACK	필드 안내 표시	label	OVSET [대문자] 화면 안내
+S3155	ON-FIELD TRAINER	필드 도우미	label	OVSET [대문자] 화면 안내
+S3156	DEFENSIVE PASS COVERAGE VISUAL ASSIST	패스 수비 위치 안내	label	OVSET [대문자] 화면 안내
+S3157	RECEIVER VISUAL ASSIST	리시버 출발 안내	label	OVSET [대문자] 화면 안내
+S3158	DRIVE GOALS FEEDBACK	드라이브 목표 알림	label	OVSET [대문자] 화면 안내
+S3159	FRANCHISE BOTTOM LINE TICKER	프랜차이즈 하단 자막 띠	label	OVSET [대문자] 화면 안내
+S3160	COACHING TIPS	코칭 팁	label	OVSET [대문자] 화면 안내
+S3161	PRE-SNAP MENU	스냅 전 메뉴	label	OVSET [대문자] 화면 안내
+S3162	PLAYER NAMES	선수 이름	label	OVSET [대문자] 화면 안내
+S3163	TRAITS FEEDBACK	특성 알림	label	OVSET [대문자] 화면 안내
+S3164	TACKLE QUALITY TEXT FEEDBACK	태클 판정 글자 표시	label	OVSET [대문자] 화면 안내
+S3165	TACKLE QUALITY ARROW FEEDBACK	태클 판정 화살표	label	OVSET [대문자] 화면 안내
+S3166	TACKLE QUALITY TIMING FEEDBACK	태클 판정 타이밍 표시	label	OVSET [대문자] 화면 안내
+S3167	Enable or disable text and prompts that display during the game about passing, catching, tackling and pass rushing.	경기 중 패스·캐치·태클·패스 러시에 관한 안내 글과 버튼 표시를 켜거나 꺼요.	sentence	OVSET 화면 안내 설명
+S3168	ON - On-Field Trainer always shown	켬(ON) - 필드 도우미를 항상 보여 줘요	sentence	OVSET 화면 안내 설명
+S3169	OFF - On-Field Trainer never shown	끔(OFF) - 필드 도우미를 보여 주지 않아요	sentence	OVSET 화면 안내 설명
+S3170	Dynamic - Hints will adapt to player-skill & play-style	상황 맞춤(Dynamic) - 실력과 플레이 스타일에 맞춰 힌트가 바뀌어요	sentence	OVSET 화면 안내 설명
+S3171	Enable or disable the instructional prompt for the defensive press mechanic and the on-field visual assist for pass coverage assignments when playing as a defender in pass coverage.	수비수로 패스를 막을 때, 프레스(리시버를 몸으로 막기) 조작 안내와 맡은 패스 수비 위치를 필드에 보여 주는 표시를 켜거나 꺼요.	sentence	OVSET 화면 안내 설명
+S3172	Enable or disable the instructional text and prompts for releasing off the line when playing as a Wide Receiver.	와이드 리시버로 뛸 때 출발선에서 수비를 떨쳐 내는 조작 안내를 켜거나 꺼요.	sentence	OVSET 화면 안내 설명
+S3173	Enable or disable feedback on Drive Goals.	드라이브 목표 알림을 켜거나 꺼요.	sentence	OVSET 화면 안내 설명
+S3174	Control what is visible in the Bottom Line Ticker.	화면 아래 자막 띠에 무엇을 보여 줄지 정해요.	sentence	OVSET 화면 안내 설명
+S3175	Show or hide the pre-snap menu from view while in game.	경기 중 스냅 전 메뉴를 보이거나 숨겨요.	sentence	OVSET 화면 안내 설명
+S3176	Choose when to see the name under the user controlled player.	내가 조종하는 선수 아래 이름을 언제 보여 줄지 정해요.	sentence	OVSET 화면 안내 설명
+S3177	Show or hide player traits feedback.	선수 특성 알림을 보이거나 숨겨요.	sentence	OVSET 화면 안내 설명
+S3178	Enable tackle quality text feedback.	태클 판정을 글자로 보여 줘요.	sentence	OVSET 화면 안내 설명
+S3179	Enable tackle quality arrow feedback.	태클 판정을 화살표로 보여 줘요.	sentence	OVSET 화면 안내 설명
+S3180	Always show the user controlled player's play art when in preplay.	스냅 전에 내가 조종하는 선수의 작전 그림(이동 경로)을 항상 보여 줘요.	sentence	OVSET 화면 안내 설명
+S3181	Enable or disable the Passing Camera. Passing Camera is only available for Zoom Camera.	패스 카메라를 켜거나 꺼요. 패스 카메라는 줌(Zoom) 카메라에서만 쓸 수 있어요.	sentence	OVSET 화면 안내 설명
+S3182	PASSING TYPE	패스 방식	label	OVSET [대문자] 게임 조작
+S3183	PASSING SLOWDOWN	패스 때 느려지기	label	OVSET [대문자] 게임 조작
+S3184	PASS LEAD INCREASE	패스 앞쪽 보내기 범위	label	OVSET [대문자] 게임 조작
+S3185	RETICLE SPEED	조준점 속도	label	OVSET [대문자] 게임 조작
+S3186	RETICLE VISIBILITY	조준점 표시	label	OVSET [대문자] 게임 조작
+S3187	METER VISIBILITY	패스 미터 표시	label	OVSET [대문자] 게임 조작
+S3188	AI WR FOR USER TEAMS	내 팀 AI 리시버	label	OVSET [대문자] 게임 조작
+S3189	TIMING BASED CATCHING MIN THROW DISTANCE FOR OFFENSE	타이밍 캐치 최소 패스 거리(공격)	label	OVSET [대문자] 게임 조작
+S3190	TIMING BASED CATCHING MIN THROW DISTANCE FOR DEFENSE	타이밍 캐치 최소 패스 거리(수비)	label	OVSET [대문자] 게임 조작
+S3191	TIMING BASED CATCHING UI FEEDBACK TYPE	타이밍 캐치 표시 방식	label	OVSET [대문자] 게임 조작
+S3192	PRE-PLAY COACHSPEAK	스냅 전 코치 조언	label	OVSET [대문자] 게임 조작
+S3193	DEFENSIVE BALL HAWK	수비 볼 호크(공 가로채기 보조)	label	OVSET [대문자] 게임 조작
+S3194	DEFENSIVE HEAT SEEKER ASSIST	수비 추적 보조(히트 시커)	label	OVSET [대문자] 게임 조작
+S3195	DEFENSIVE HEAT SEEKER WINDOW SIZE	수비 추적 보조 범위	label	OVSET [대문자] 게임 조작
+S3196	SWITCH STICK DELAY	선수 전환 스틱 지연	label	OVSET [대문자] 게임 조작
+S3197	DEFENSIVE SWITCH ASSIST	수비 선수 전환 보조	label	OVSET [대문자] 게임 조작
+S3198	TACKLE ASSIST	태클 보조	label	OVSET [대문자] 게임 조작
+S3199	CAMERA TOGGLE	카메라 전환	label	OVSET [대문자] 게임 조작
+S3200	PASSING CAM	패스 카메라	label	OVSET [대문자] 게임 조작
+S3201	OFFENSE CAMERA PRESET	공격 카메라	label	OVSET [대문자] 게임 조작
+S3202	DEFENSE CAMERA PRESET	수비 카메라	label	OVSET [대문자] 게임 조작
+S3203	DYNAMIC PLAY CALL	동적 작전 선택 화면	label	OVSET [대문자] 게임 조작
+S3204	PLAY CALL BUTTON LAYOUT	작전 선택 버튼 배치	label	OVSET [대문자] 게임 조작
+S3205	PREVIOUS PLAY INFORMATION	지난 플레이 정보	label	OVSET [대문자] 게임 조작
+S3206	COACH MODE ENABLED	코치 모드	label	OVSET [대문자] 게임 조작
+S3207	AUTO QUARTERBACK	자동 QB	label	OVSET [대문자] 게임 조작
+S3208	AUTO SNAP	자동 스냅	label	OVSET [대문자] 게임 조작
+S3209	COACH SUGGESTIONS ENABLED	코치 추천	label	OVSET [대문자] 게임 조작
+S3210	PREPLAY CUTOFF ENABLED	스냅 전 메뉴 자동 닫기	label	OVSET [대문자] 게임 조작
+S3211	PREPLAY AUDIO ENABLED	스냅 전 메뉴 소리 알림	label	OVSET [대문자] 게임 조작
+S3212	COACH PERSPECTIVE ENABLED	코치 시점	label	OVSET [대문자] 게임 조작
+S3213	Choose the amount of slowdown during a pass. Not enabled during online play.	패스할 때 경기가 느려지는 정도를 정해요. 온라인 경기에서는 작동하지 않아요.	sentence	OVSET 게임 조작 설명
+S3214	Extend the maximum amount of pass lead when precision passing in all pass types except Placement. When using Placement, this increases the amount of free-form pass lead.	정밀 패스 때 리시버 앞쪽으로 보낼 수 있는 최대 거리를 늘려요(Placement 방식 빼고). Placement 방식에서는 자유롭게 앞쪽으로 보낼 수 있는 범위가 늘어요.	sentence	OVSET 게임 조작 설명
+S3215	Choose the speed at which the placement reticle moves.	패스 조준점이 움직이는 속도를 정해요.	sentence	OVSET 게임 조작 설명
+S3216	Note: This setting does not affect Pass Style.	참고: 이 설정은 패스 스타일(Pass Style)에 영향을 주지 않아요.	sentence	OVSET 게임 조작 설명
+S3217	Visible Shows the placement reticle and target area for both Users and CPU.	보임(Visible): 사용자와 CPU 모두에게 조준점과 목표 지점을 보여 줘요.	sentence	OVSET 게임 조작 설명
+S3218	User Only Shows the placement reticle and target area for the user ONLY.	사용자만(User Only): 사용자에게만 조준점과 목표 지점을 보여 줘요.	sentence	OVSET 게임 조작 설명
+S3219	Hidden Does not show the placement reticle and target area.	숨김(Hidden): 조준점과 목표 지점을 보여 주지 않아요.	sentence	OVSET 게임 조작 설명
+S3220	Shows/Hides the passing meter. Does not affect the Pass Style.	패스 미터를 보이거나 숨겨요. 패스 스타일에는 영향을 주지 않아요.	sentence	OVSET 게임 조작 설명
+S3221	Placement Enables visual targets to control the pass placement and power. This leaves accuracy to be determined by player ratings.	Placement: 화면의 목표 표시로 패스 위치와 힘을 정해요. 정확도는 선수 능력치에 맡겨요.	sentence	OVSET 게임 조작 설명
+S3222	Placement & Accuracy Enables a timing element for perfect accuracy on bullet passes on top of visual targets to control the pass placement and power.	Placement & Accuracy: 목표 표시로 패스 위치와 힘을 정하고, 강한 직선 패스는 타이밍을 맞추면 완벽하게 정확해져요.	sentence	OVSET 게임 조작 설명
+S3223	Revamped Passing The classic passing controls that give more control of the arc of the pass with the ability to perfectly throw passes. Based on ratings and pass context, the player can take some power off of their throw to make more accurate passes.	Revamped Passing: 클래식 패스 조작을 다듬은 방식으로, 패스 높이를 더 세밀하게 다루고 완벽한 패스도 던질 수 있어요. 능력치와 상황에 따라 힘을 조금 빼서 더 정확하게 던질 수 있어요.	sentence	OVSET 게임 조작 설명
+S3224	Classic Passing Classic Madden passing button controls.	Classic Passing: 예전 매든의 버튼 패스 조작이에요.	sentence	OVSET 게임 조작 설명
+S3225	Classic Madden: Power and Accuracy are combined into a single meter.	클래식 매든: 힘과 정확도를 미터 하나로 정해요.	sentence	OVSET 게임 조작 설명(킥)
+S3226	Multi-Meter: Power and Accuracy are split up between 2 separate mechanics, one vertical and one horizontal.	멀티 미터: 힘과 정확도를 세로·가로 두 조작으로 따로 정해요.	sentence	OVSET 게임 조작 설명(킥)
+S3227	Kick meter schemes available for use with Multi-Meter	멀티 미터와 함께 쓸 수 있는 킥 미터 방식	sentence	OVSET 게임 조작 설명(킥)
+S3228	Tap and Hold: Tap to lock in your accuracy, hold and let go to lock in power.	탭 앤 홀드: 눌러서 정확도를 정하고, 누르고 있다가 떼서 힘을 정해요.	sentence	OVSET 게임 조작 설명(킥)
+S3229	Tap and Tap: Tap to lock in your accuracy, tap to lock in power.	탭 앤 탭: 한 번 눌러 정확도를, 한 번 더 눌러 힘을 정해요.	sentence	OVSET 게임 조작 설명(킥)
+S3230	The minimum throw distance from LOS required to use timing based catching mechanics on offense	공격에서 타이밍 캐치를 쓰려면 공이 스크리미지 라인(LOS)에서 최소 이만큼 날아가야 해요	sentence	OVSET 게임 조작 설명
+S3231	The minimum throw distance from LOS required to use timing based catching mechanics on defense	수비에서 타이밍 캐치를 쓰려면 공이 스크리미지 라인(LOS)에서 최소 이만큼 날아가야 해요	sentence	OVSET 게임 조작 설명
+S3232	Controls the catch timing UI feedback display.	캐치 타이밍을 화면에 어떻게 보여 줄지 정해요.	sentence	OVSET 게임 조작 설명
+S3233	User controlled defenders are steered toward the ball carrier when attempting to run or dive into them.	내가 조종하는 수비수가 공을 든 선수에게 달려들거나 몸을 날릴 때 그쪽으로 방향을 잡아 줘요.	sentence	OVSET 게임 조작 설명
+S3234	Modify the left stick window size for Defensive Heat Seeker Assist.	수비 추적 보조(히트 시커)가 왼쪽 스틱 방향을 받아들이는 범위를 조절해요.	sentence	OVSET 게임 조작 설명
+S3235	User controlled defenders will auto-move into position to play a catch when executing the catch mechanic while the ball is in the air. Warning: Disabling this mechanic may cause user defenders to attack the ball in the air less aggressively.	공이 떠 있을 때 캐치 버튼을 누르면 내가 조종하는 수비수가 공을 잡을 자리로 알아서 움직여요. 주의: 끄면 공중의 공을 덜 적극적으로 노릴 수 있어요.	sentence	OVSET 게임 조작 설명
+S3236	When a user switches players to another defender, user movement will be assisted to prevent them from taking their new player out of the play.	다른 수비수로 바꿀 때, 새로 잡은 선수가 엉뚱한 곳으로 빠지지 않게 움직임을 도와줘요.	sentence	OVSET 게임 조작 설명
+S3237	Enables a delay between using a preplay adjustment and activating the switch stick mechanic.	스냅 전 조정을 쓴 뒤 선수 전환 스틱이 작동하기까지 잠깐 틈을 둬요.	sentence	OVSET 게임 조작 설명
+S3238	When calling plays on Offense, shows information about the previous play.	공격 작전을 고를 때 지난 플레이 정보를 보여 줘요.	sentence	OVSET 게임 조작 설명
+S3239	When calling plays, sets the layout of the buttons from left to right.	작전을 고를 때 버튼을 왼쪽부터 어떤 순서로 둘지 정해요.	sentence	OVSET 게임 조작 설명
+S3240	Turning off the Camera Toggle enables Strategy Pad controls.	카메라 전환을 끄면 전략 패드(방향키) 조작을 쓸 수 있어요.	sentence	OVSET 게임 조작 설명
+S3241	Choose between a variety of camera angles to use on offense during gameplay.	공격 때 쓸 카메라 각도를 여러 가지 중에서 골라요.	sentence	OVSET 게임 조작 설명
+S3242	Choose between a variety of camera angles to use on defense during gameplay.	수비 때 쓸 카메라 각도를 여러 가지 중에서 골라요.	sentence	OVSET 게임 조작 설명
+S3243	When set to On, after selecting a play, the play will commence without requiring further input. The user can also apply pre-play adjustments before the snap.	켜면 작전을 고른 뒤 따로 조작하지 않아도 플레이가 시작돼요. 스냅 전에 조정을 할 수도 있어요.	sentence	OVSET 코치 모드 설명
+S3244	When set to On, the Quarterback will automatically scramble, and throw the ball if you do not take control after the snap.	켜면 스냅 뒤 직접 조작하지 않을 때 QB가 알아서 뛰어 피하고 공을 던져요.	sentence	OVSET 코치 모드 설명
+S3245	When set to On, if Coach Mode is enabled, the ball will be automatically snapped.	켜면 코치 모드일 때 스냅이 자동으로 돼요.	sentence	OVSET 코치 모드 설명
+S3246	When set to On, if Coach Mode is enabled, Coach Suggestions will be available.	켜면 코치 모드일 때 코치 추천을 볼 수 있어요.	sentence	OVSET 코치 모드 설명
+S3247	When set to On, if Coach Mode is enabled, the Preplay Menu will be cut off prior to the snap.	켜면 코치 모드일 때 스냅 전에 스냅 전 메뉴가 닫혀요.	sentence	OVSET 코치 모드 설명
+S3248	When set to On, if Coach Mode is enabled, and the Preplay Menu cut off is enabled, an audio cue will play when the menu is opened or closed.	켜면 코치 모드이고 스냅 전 메뉴 자동 닫기가 켜져 있을 때, 메뉴가 열리고 닫힐 때 소리로 알려 줘요.	sentence	OVSET 코치 모드 설명
+S3249	When set to On, if Coach Mode is enabled, traditional gameplay cameras will be replaced with perspectives from the team's coaches.	켜면 코치 모드일 때 보통 경기 카메라 대신 팀 코치들의 시점으로 보여 줘요.	sentence	OVSET 코치 모드 설명
+S3250	The CPU will flip your defensive play to best match the offensive formation.	CPU가 공격 대형에 가장 잘 맞도록 수비 작전을 좌우로 뒤집어 줘요.	sentence	OVSET 코치 조정 설명
+S3251	Block Steer/Effort	블록 방향/힘	label	OVSET 버튼 배치
+S3252	Blow-Up Blocker [Flick]	블로커 날려 버리기 [튕기기]	label	OVSET 버튼 배치
+S3253	Motion Player [HOLD]	선수 모션 [누르고 있기]	label	OVSET 버튼 배치
+S3254	Pump Fake [DOUBLE TAP]	던지는 척 [두 번 누르기]	label	OVSET 버튼 배치
+S3255	Route Running/Move Player	경로 달리기/선수 이동	label	OVSET 버튼 배치
+S3256	Snap Ball	스냅	label	OVSET 버튼 배치
+S3257	Switch Player	선수 바꾸기	label	OVSET 버튼 배치
+S3258	Throw Ball Away	공 밖으로 버리기	label	OVSET 버튼 배치
+S3259	Player Lock	선수 고정	label	OVSET 버튼 배치
+S3260	Camera Zoom In	카메라 확대	label	OVSET 버튼 배치
+S3261	Camera Zoom Out	카메라 축소	label	OVSET 버튼 배치
+S3262	Call Timeout	타임아웃 부르기	label	OVSET 버튼 배치
+S3263	Coverage Audible	커버리지 오더블(수비 바꾸기)	label	OVSET 버튼 배치
+S3264	DEF Hot Route	수비 핫 루트(맡은 일 바꾸기)	label	OVSET 버튼 배치
+S3265	Defensive Assist	수비 보조	label	OVSET 버튼 배치
+S3266	Defensive Keys	수비 키(노릴 작전 정하기)	label	OVSET 버튼 배치
+S3267	DL Shift / LB Shift	DL 이동 / LB 이동	label	OVSET 버튼 배치
+S3268	Dive Tackle	몸 날려 태클	label	OVSET 버튼 배치
+S3269	Strafe	옆걸음 수비	label	OVSET 버튼 배치
+S3270	Swat/Attempt Interception	쳐내기/인터셉트 시도	label	OVSET 버튼 배치
+S3271	Press/Chuck Receiver	리시버 밀치기(프레스)	label	OVSET 버튼 배치
+S3272	Long Arm	롱 암(팔 뻗어 밀기)	label	OVSET 버튼 배치
+S3273	Disengage	블록 떼기	label	OVSET 버튼 배치
+S3274	Foot Fire Release	잔발 출발(Foot Fire)	label	OVSET 버튼 배치
+S3275	Hop Step Release	홉 스텝 출발	label	OVSET 버튼 배치
+S3276	Just-Go Release	바로 출발(Just-Go)	label	OVSET 버튼 배치
+S3277	Conservative Change-up Release	안전한 속도 바꾸기 출발(Change-up)	label	OVSET 버튼 배치
+S3278	Aggressive Cut Block	공격적 컷 블록(다리 쪽 블록)	label	OVSET 버튼 배치
+S3279	Aggressive Impact Block	공격적 강한 블록	label	OVSET 버튼 배치
+S3280	Player Movement	선수 이동	label	OVSET 버튼 배치
+S3281	Player Movement/Block on Collision	선수 이동/부딪히면 블록	label	OVSET 버튼 배치
+S3282	Take Off (Presnap Towards LOS)	출발 자세(스냅 전, 라인 쪽으로)	label	OVSET 버튼 배치
+S3283	Takeoff Stance (Towards LOS)	출발 자세(라인 쪽으로)	label	OVSET 버튼 배치
+S3284	Free Form [Placement]	자유 조준 [Placement]	label	OVSET 버튼 배치
+S3285	High Pass Modifier	높은 패스 보조 키	label	OVSET 버튼 배치
+S3286	Pre-Play Menu	스냅 전 메뉴	label	OVSET 버튼 배치
+S3287	OFF: Possession Catch DEF: Play Receiver	공격: 안전 캐치 수비: 리시버 막기	label	OVSET 버튼 배치
+S3288	OFF: RAC DEF: Swat	공격: 잡고 달리기(RAC) 수비: 쳐내기	label	OVSET 버튼 배치
+S3289	When a player's body part health hits this value, they will be subbed out of the game so they can recover.	선수 신체 부위 체력이 이 값까지 떨어지면 회복하도록 경기에서 빼요.	sentence	OVSET 자동 교체 설명
+S3290	Once a player has been subbed out of the game due to wear and tear damage, they will not be subbed back into the game until their body part health reaches this value.	누적 피로로 빠진 선수는 신체 부위 체력이 이 값까지 회복돼야 다시 들어가요.	sentence	OVSET 자동 교체 설명
+S3291	TEMPO ADJUSTMENT	공격 속도 조정	label	OVSET [대문자] 코치 조정
+S3292	DEEP PASS CATCHING	롱 패스 캐치 방식	label	OVSET [대문자] 코치 조정
+S3293	INTERMEDIATE PASS CATCHING	중거리 패스 캐치 방식	label	OVSET [대문자] 코치 조정
+S3294	AUTO PASS PROTECTION	자동 패스 보호	label	OVSET [대문자] 코치 조정
+S3295	UNTARGET USER DEFENDER	사용자 수비수 블록 제외	label	OVSET [대문자] 코치 조정
+S3296	WR SCRAMBLE SUPPORT	QB 탈출 때 WR 돕기	label	OVSET [대문자] 코치 조정
+S3297	ZONE WINDOW AWARENESS	지역 방어 빈틈 읽기	label	OVSET [대문자] 코치 조정
+S3298	Keep your players fresh / Full playbook access.	선수 체력을 아끼고, 플레이북 전체를 쓸 수 있어요.	sentence	OVSET 코치 조정 설명
+S3299	Get to the line quicker / Fatigue faster.	더 빨리 줄을 서지만, 더 빨리 지쳐요.	sentence	OVSET 코치 조정 설명
+S3300	Take more time off the clock between plays.	플레이 사이에 시계를 더 많이 흘려보내요.	sentence	OVSET 코치 조정 설명
+S3301	AI receivers will always attempt aggressive catches on deep passes.	롱 패스 때 AI 리시버가 늘 몸싸움하며 적극적으로 잡으려 해요.	sentence	OVSET 코치 조정 설명
+S3302	AI receivers will attempt a RAC or Aggressive catch depending on the game situation on deep passes.	롱 패스 때 AI 리시버가 상황에 따라 잡고 달리기(RAC) 캐치나 적극적 캐치를 해요.	sentence	OVSET 코치 조정 설명
+S3303	AI receivers will always attempt a RAC catch on deep passes.	롱 패스 때 AI 리시버가 늘 잡고 바로 달리는(RAC) 캐치를 해요.	sentence	OVSET 코치 조정 설명
+S3304	AI receivers will attempt a RAC or Aggressive catch depending on the game situation on intermediate passes.	중거리 패스 때 AI 리시버가 상황에 따라 잡고 달리기(RAC) 캐치나 적극적 캐치를 해요.	sentence	OVSET 코치 조정 설명
+S3305	AI receivers will attempt a RAC catch on intermediate passes.	중거리 패스 때 AI 리시버가 잡고 바로 달리는(RAC) 캐치를 해요.	sentence	OVSET 코치 조정 설명
+S3306	AI receivers will always attempt a Possession catch on intermediate passes.	중거리 패스 때 AI 리시버가 늘 공부터 지키는 안전한 캐치를 해요.	sentence	OVSET 코치 조정 설명
+S3307	Hold blocks longer for run and pass.	런·패스 모두 블록을 더 오래 버텨요.	sentence	OVSET 코치 조정 설명
+S3308	Default blocking.	기본 블로킹이에요.	sentence	OVSET 코치 조정 설명
+S3309	Blockers will use conservative blocking on run and pass plays.	런·패스 플레이에서 블로커가 무리하지 않고 안전하게 막아요.	sentence	OVSET 코치 조정 설명
+S3310	Offense will come out in predetermined protection scheme.	공격이 미리 정해진 보호 방식으로 나와요.	sentence	OVSET 코치 조정 설명
+S3311	Offense will come out in base protection.	공격이 기본(Base) 보호 방식으로 나와요.	sentence	OVSET 코치 조정 설명
+S3312	Offense will come out in empty protection.	공격이 엠프티(Empty, 백필드를 비운) 보호 방식으로 나와요.	sentence	OVSET 코치 조정 설명
+S3313	Offense will come out in half slide right protection.	공격 라인 절반이 오른쪽으로 미끄러지며 막는(Half Slide Right) 보호 방식으로 나와요.	sentence	OVSET 코치 조정 설명
+S3314	Offense will come out in full slide right protection.	공격 라인 전체가 오른쪽으로 미끄러지며 막는(Full Slide Right) 보호 방식으로 나와요.	sentence	OVSET 코치 조정 설명
+S3315	Offense will come out in half slide left protection.	공격 라인 절반이 왼쪽으로 미끄러지며 막는(Half Slide Left) 보호 방식으로 나와요.	sentence	OVSET 코치 조정 설명
+S3316	Offense will come out in full slide left protection.	공격 라인 전체가 왼쪽으로 미끄러지며 막는(Full Slide Left) 보호 방식으로 나와요.	sentence	OVSET 코치 조정 설명
+S3317	Blockers will target defenders normally.	블로커가 수비수를 평소대로 막아요.	sentence	OVSET 코치 조정 설명
+S3318	Blockers will not target the user defender.	블로커가 사용자가 조종하는 수비수는 막지 않아요.	sentence	OVSET 코치 조정 설명
+S3319	Higher chance for AI ball carriers to break tackles and higher chance for AI ball carriers to use special moves.	AI 볼 캐리어가 태클을 뿌리치고 특수 동작을 쓸 확률이 높아져요.	sentence	OVSET 코치 조정 설명
+S3320	Default behavior for AI ball carriers.	AI 볼 캐리어의 기본 움직임이에요.	sentence	OVSET 코치 조정 설명
+S3321	Lower chance for AI ball carriers to break tackles and less chance for AI ball carriers to use special moves.	AI 볼 캐리어가 태클을 뿌리치고 특수 동작을 쓸 확률이 낮아져요.	sentence	OVSET 코치 조정 설명
+S3322	Receivers actively work to stay in the QB's throwing window when he scrambles, finding open space to give him a target.	QB가 뛰어 피할 때 리시버가 던질 수 있는 자리에 머물려고 빈 곳을 찾아가 목표가 되어 줘요.	sentence	OVSET 코치 조정 설명
+S3323	Receivers settle into open space after their route without tracking the QB's scramble movement.	리시버가 경로를 다 뛴 뒤 QB 움직임을 따라가지 않고 빈 곳에 멈춰 서요.	sentence	OVSET 코치 조정 설명
+S3324	Receivers will run their routes full speed through zones, regardless of coverage.	리시버가 수비와 상관없이 지역 방어 사이를 전속력으로 지나가요.	sentence	OVSET 코치 조정 설명
+S3325	Receivers on crossing routes will slow down if they detect open windows in coverage.	가로지르는 경로의 리시버가 수비 빈틈을 찾으면 속도를 늦춰 그 자리에서 공을 기다려요.	sentence	OVSET 코치 조정 설명
+S3326	-Faster downhill reaction during runfits	- 런 수비 때 더 빨리 앞으로 달려들어요	label	OVSET 코치 조정 글머리
+S3327	-Quicker shed attempts	- 블록을 더 빨리 떨치려 해요	label	OVSET 코치 조정 글머리
+S3328	-Higher chance of dominant shed animations	- 블록을 압도적으로 떨치는 동작이 더 자주 나와요	label	OVSET 코치 조정 글머리
+S3329	-Less gap control	- 맡은 틈(갭)을 덜 지켜요	label	OVSET 코치 조정 글머리
+S3330	-More vulnerable to play action	- 플레이 액션(속임 패스)에 더 잘 속아요	label	OVSET 코치 조정 글머리
+S3331	-Higher stamina drain	- 체력이 더 빨리 닳아요	label	OVSET 코치 조정 글머리
+S3332	-Higher chance of dominant block animations	- 압도적인 블록 동작이 더 자주 나와요	label	OVSET 코치 조정 글머리
+S3333	-Longer block sustain	- 블록을 더 오래 유지해요	label	OVSET 코치 조정 글머리
+S3334	-Slower defender shed attempts	- 수비수가 블록을 더 늦게 떨치려 해요	label	OVSET 코치 조정 글머리
+S3335	-Increased chance of holding penalties	- 홀딩 반칙이 나올 확률이 높아져요	label	OVSET 코치 조정 글머리
+S3336	-Higher chance of dominant shed animations from defenders	- 수비수가 블록을 압도적으로 떨치는 동작이 더 자주 나와요	label	OVSET 코치 조정 글머리
+S3337	-More gap control	- 맡은 틈(갭)을 더 잘 지켜요	label	OVSET 코치 조정 글머리
+S3338	-Lower stamina drain	- 체력이 덜 닳아요	label	OVSET 코치 조정 글머리
+S3339	-Less vulnerable to play action	- 플레이 액션(속임 패스)에 덜 속아요	label	OVSET 코치 조정 글머리
+S3340	-Lower chance of dominant block animations	- 압도적인 블록 동작이 덜 나와요	label	OVSET 코치 조정 글머리
+S3341	-Slower reaction to runs	- 런 플레이에 더 늦게 반응해요	label	OVSET 코치 조정 글머리
+S3342	-Slower shed attempts	- 블록을 더 늦게 떨치려 해요	label	OVSET 코치 조정 글머리
+S3343	-Lower chance of dominant shed animations	- 블록을 압도적으로 떨치는 동작이 덜 나와요	label	OVSET 코치 조정 글머리
+S3344	-Reduced holding penalties	- 홀딩 반칙이 줄어요	label	OVSET 코치 조정 글머리
+S3345	-Lower chance of dominant shed animations from defenders	- 수비수가 블록을 압도적으로 떨치는 동작이 덜 나와요	label	OVSET 코치 조정 글머리
+S3346	-Faster defender shed attempts	- 수비수가 블록을 더 빨리 떨치려 해요	label	OVSET 코치 조정 글머리
+S3347	AUTO FLIP DEFENSIVE PLAY CALL	수비 작전 자동 뒤집기	label	OVSET [대문자] 코치 조정
+S3348	CORNERBACK MATCHUPS	CB 맞상대 정하기	label	OVSET [대문자] 코치 조정
+S3349	DEFENSIVE MOTION RESPONSE	공격 모션에 수비 대응	label	OVSET [대문자] 코치 조정
+S3350	DEFENDER AGGRESSION	수비수 적극성	label	OVSET [대문자] 코치 조정
+S3351	GAP INTEGRITY	틈(갭) 지키기	label	OVSET [대문자] 코치 조정
+S3352	OPTION READ KEY	옵션 플레이 읽기	label	OVSET [대문자] 코치 조정
+S3353	OPTION PITCH KEY	옵션 피치 막기	label	OVSET [대문자] 코치 조정
+S3354	RPO READ KEY	RPO(런·패스 선택) 읽기	label	OVSET [대문자] 코치 조정
+S3355	RPO PASS KEY	RPO 패스 막기	label	OVSET [대문자] 코치 조정
+S3356	STRIP BALL	공 빼앗기(스트립)	label	OVSET [대문자] 코치 조정
+S3357	CORNERBACK DEPTH	CB 서는 깊이	label	OVSET [대문자] 코치 조정
+S3358	CORNERBACK WIDTH	CB 서는 너비	label	OVSET [대문자] 코치 조정
+S3359	SAFETY DEPTH	S 서는 깊이	label	OVSET [대문자] 코치 조정
+S3360	SAFETY WIDTH	S 서는 너비	label	OVSET [대문자] 코치 조정
+S3361	SAFETY MIDPOINT	S 중심 위치	label	OVSET [대문자] 코치 조정
+S3362	BALLHAWK	볼 호크(공 노리기)	label	OVSET [대문자] 코치 조정
+S3363	Standard gameplay conditions apply	기본 경기 조건을 그대로 써요	sentence	OVSET 코치 조정 설명
+S3364	Highest rated cornerback will matchup vs highest rated receiver	능력치가 가장 높은 CB가 가장 높은 리시버를 맡아요	sentence	OVSET 코치 조정 설명
+S3365	Fastest cornerback will matchup vs fastest receiver	가장 빠른 CB가 가장 빠른 리시버를 맡아요	sentence	OVSET 코치 조정 설명
+S3366	Tallest cornerback will matchup vs tallest receiver	가장 키 큰 CB가 가장 키 큰 리시버를 맡아요	sentence	OVSET 코치 조정 설명
+S3367	Highest rated man coverage cornerback vs highest rated route run receiver	대인 방어 능력치가 가장 높은 CB가 경로 달리기 능력치가 가장 높은 리시버를 맡아요	sentence	OVSET 코치 조정 설명
+S3368	Matchup based on cornerback's depth chart position vs receivers overall rating	CB 뎁스 차트 순서와 리시버 종합 능력치로 맞상대를 정해요	sentence	OVSET 코치 조정 설명
+S3369	Zone defense will re-align in response to offensive motion.	공격 모션에 맞춰 지역 방어가 다시 자리를 잡아요.	sentence	OVSET 코치 조정 설명
+S3370	Zone defense will not re-align based on offensive motion.	공격 모션이 있어도 지역 방어가 자리를 바꾸지 않아요.	sentence	OVSET 코치 조정 설명
+S3371	More defensive move wins with effort penalties.	수비 기술이 더 자주 이기지만 힘이 더 들어요.	sentence	OVSET 코치 조정 설명
+S3372	Fewer defensive move wins with less effort.	수비 기술이 덜 이기지만 힘이 덜 들어요.	sentence	OVSET 코치 조정 설명
+S3373	More focus on attacking gaps.	틈(갭)으로 파고드는 데 더 집중해요.	sentence	OVSET 코치 조정 설명
+S3374	More focus on maintaining gap integrity.	맡은 틈(갭)을 지키는 데 더 집중해요.	sentence	OVSET 코치 조정 설명
+S3375	Focus on Dive on the option.	옵션 플레이에서 가운데로 달리는 선수(다이브)를 집중해서 막아요.	sentence	OVSET 코치 조정 설명
+S3376	Focus on QB on the option.	옵션 플레이에서 QB를 집중해서 막아요.	sentence	OVSET 코치 조정 설명
+S3377	Focus on Pitch on the option.	옵션 플레이에서 옆으로 공을 받는 선수(피치)를 집중해서 막아요.	sentence	OVSET 코치 조정 설명
+S3378	Focus on stopping the run.	런 플레이를 막는 데 집중해요.	sentence	OVSET 코치 조정 설명
+S3379	Focus on stopping the pass.	패스를 막는 데 집중해요.	sentence	OVSET 코치 조정 설명
+S3380	Higher chance for AI to attempt a Strip.	AI가 공 빼앗기(스트립)를 시도할 확률이 높아져요.	sentence	OVSET 코치 조정 설명
+S3381	Lower chance for AI to attempt a Strip.	AI가 공 빼앗기(스트립)를 시도할 확률이 낮아져요.	sentence	OVSET 코치 조정 설명
+S3382	AI defenders will attempt Hit Stick tackles more often.	AI 수비수가 히트 스틱(강한 태클)을 더 자주 시도해요.	sentence	OVSET 코치 조정 설명
+S3383	AI defenders will attempt conservative tackles more often.	AI 수비수가 안전한 태클을 더 자주 시도해요.	sentence	OVSET 코치 조정 설명
+S3384	CBs at default depth.	CB가 기본 깊이에 서요.	sentence	OVSET 코치 조정 설명
+S3385	CBs press at the line, jam at snap.	CB가 라인에 붙어 서서 스냅 때 리시버를 몸으로 막아요(프레스).	sentence	OVSET 코치 조정 설명
+S3386	CBs align {n} yards off.	CB가 {n}야드 떨어져 서요.	template	OVSET 코치 조정 설명
+S3387	CBs at standard width.	CB가 기본 너비에 서요.	sentence	OVSET 코치 조정 설명
+S3388	CBs shift inside. Better vs inside routes.	CB가 안쪽으로 옮겨 서요. 안쪽 경로에 강해요.	sentence	OVSET 코치 조정 설명
+S3389	CBs shift outside. Better vs outside routes.	CB가 바깥쪽으로 옮겨 서요. 바깥 경로에 강해요.	sentence	OVSET 코치 조정 설명
+S3390	Safeties at default depth.	S가 기본 깊이에 서요.	sentence	OVSET 코치 조정 설명
+S3391	Safeties align {n} yards off.	S가 {n}야드 떨어져 서요.	template	OVSET 코치 조정 설명
+S3392	Safeties at standard width.	S가 기본 너비에 서요.	sentence	OVSET 코치 조정 설명
+S3393	Safeties pinch inside. Protects the middle.	S가 안쪽으로 좁혀 서요. 가운데를 지켜요.	sentence	OVSET 코치 조정 설명
+S3394	Safeties spread. Balanced middle/outside.	S가 벌려 서요. 가운데와 바깥을 고르게 지켜요.	sentence	OVSET 코치 조정 설명
+S3395	Safeties split wide. Better vs outside routes.	S가 넓게 갈라 서요. 바깥 경로에 강해요.	sentence	OVSET 코치 조정 설명
+S3396	Standard alignment midpoint.	기본 중심 위치에 서요.	sentence	OVSET 코치 조정 설명
+S3397	Shift toward left hash.	왼쪽 해시 마크 쪽으로 옮겨요.	sentence	OVSET 코치 조정 설명
+S3398	Shift toward right hash.	오른쪽 해시 마크 쪽으로 옮겨요.	sentence	OVSET 코치 조정 설명
+S3399	Shift toward pass strength (more receivers).	리시버가 많은 쪽으로 옮겨요.	sentence	OVSET 코치 조정 설명
+S3400	Shift away from pass strength (fewer receivers).	리시버가 적은 쪽으로 옮겨요.	sentence	OVSET 코치 조정 설명
+S3401	Shift toward wide side of field.	필드의 넓은 쪽으로 옮겨요.	sentence	OVSET 코치 조정 설명
+S3402	Shift toward short side of field.	필드의 좁은 쪽으로 옮겨요.	sentence	OVSET 코치 조정 설명
+S3403	Assists defenders to the most aggressive catch location even at risk of colliding with opponents.	상대와 부딪힐 위험이 있어도 수비수를 가장 적극적인 캐치 자리로 이끌어요.	sentence	OVSET 코치 조정 설명
+S3404	Assists defenders to a safe catch location, avoiding collisions with opponents.	상대와 부딪히지 않게 수비수를 안전한 캐치 자리로 이끌어요.	sentence	OVSET 코치 조정 설명
+S3405	PLASTER	플라스터(QB 탈출 때 대인으로 붙기)	label	OVSET [대문자] 코치 조정
+S3406	PLASTER TRIGGER	플라스터 시작 조건	label	OVSET [대문자] 코치 조정
+S3407	PLASTER TIME	플라스터 시작 시간	label	OVSET [대문자] 코치 조정
+S3408	ROLL COVERAGE	롤 커버리지(위아래 이중 마크 대상)	label	OVSET [대문자] 코치 조정
+S3409	ZONE DROPS - FLATS	물러서는 깊이 - 플랫(옆 짧은 구역)	label	OVSET [대문자] 코치 조정
+S3410	ZONE DROPS - CURLS	물러서는 깊이 - 컬(중간 바깥 구역)	label	OVSET [대문자] 코치 조정
+S3411	ZONE DROPS - HOOKS	물러서는 깊이 - 훅(중간 가운데 구역)	label	OVSET [대문자] 코치 조정
+S3412	Currently: Balanced. Standard zone drops, no cheating short or deep.	현재: Balanced. 기본 깊이로 물러서요. 짧게도 깊게도 치우치지 않아요.	sentence	OVSET 코치 조정 설명
+S3413	Cheat shorter. Stops quick passes, vulnerable deep.	짧게 당겨 서요. 짧은 패스는 막지만 깊은 패스에 약해요.	sentence	OVSET 코치 조정 설명
+S3414	More cushion. Prevents big plays, gives up short.	간격을 더 둬요. 큰 플레이는 막지만 짧은 패스는 내줘요.	sentence	OVSET 코치 조정 설명
+S3415	Jump short routes hard. High risk/reward, very vulnerable deep.	짧은 경로에 세게 달려들어요. 위험도 보상도 크고, 깊은 패스에 아주 약해요.	sentence	OVSET 코치 조정 설명
+S3416	Drop very deep. Gives up underneath, prevents bombs.	아주 깊이 물러서요. 앞쪽은 내주지만 롱 패스를 막아요.	sentence	OVSET 코치 조정 설명
+S3417	Defenders never leave zones. No man lock-on.	수비수가 자기 구역을 떠나지 않아요. 대인으로 붙지 않아요.	sentence	OVSET 코치 조정 설명
+S3418	Backside defenders lock on man when triggered. Helps vs scramble.	조건이 되면 반대편 수비수가 대인으로 붙어요. QB 탈출(스크램블)에 도움이 돼요.	sentence	OVSET 코치 조정 설명
+S3419	ALL defenders lock on man when triggered. No zone help underneath.	조건이 되면 모든 수비수가 대인으로 붙어요. 앞쪽 지역 도움은 없어요.	sentence	OVSET 코치 조정 설명
+S3420	Triggers when QB leaves pocket AND timer expires. Most conservative.	QB가 보호벽(포켓)을 벗어나고 시간도 지나야 시작해요. 가장 신중한 방식이에요.	sentence	OVSET 코치 조정 설명
+S3421	Triggers when QB leaves pocket, ignores timer.	QB가 보호벽(포켓)을 벗어나면 시간과 상관없이 시작해요.	sentence	OVSET 코치 조정 설명
+S3422	Triggers on timer only, even if QB stays in pocket.	QB가 보호벽(포켓) 안에 있어도 시간만 지나면 시작해요.	sentence	OVSET 코치 조정 설명
+S3423	Earlier lock-on. Good vs fast scramblers.	더 일찍 대인으로 붙어요. 발 빠른 QB에 좋아요.	sentence	OVSET 코치 조정 설명
+S3424	Standard timing. Balanced zone/lock-on.	기본 타이밍이에요. 지역 방어와 대인 붙기가 균형을 이뤄요.	sentence	OVSET 코치 조정 설명
+S3425	Later lock-on. Defenders stay in zones longer.	더 늦게 대인으로 붙어요. 수비수가 구역에 더 오래 머물러요.	sentence	OVSET 코치 조정 설명
+S3426	Fastest: Roll plays only. High-low toward fastest player.	가장 빠른 선수: 롤 작전에서만. 가장 빠른 선수를 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3427	Field: Roll plays only. High-low toward field side.	넓은 쪽: 롤 작전에서만. 필드 넓은 쪽을 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3428	Boundary: Roll plays only. High-low toward boundary.	좁은 쪽: 롤 작전에서만. 필드 좁은 쪽(사이드라인 가까운 쪽)을 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3429	Highest OVR (Default): Roll plays only. Sets who gets dedicated high-low. Default: highest-rated.	최고 능력치(기본): 롤 작전에서만. 위아래로 이중 마크할 선수를 정해요. 기본은 능력치가 가장 높은 선수예요.	sentence	OVSET 코치 조정 설명
+S3430	Pass Strength: Roll plays only. High-low toward pass strength.	리시버 많은 쪽: 롤 작전에서만. 리시버가 많은 쪽을 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3431	WR1: Roll plays only. High-low toward WR1.	WR1: 롤 작전에서만. WR1을 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3432	WR2: Roll plays only. High-low toward WR2.	WR2: 롤 작전에서만. WR2를 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3433	WR3: Roll plays only. High-low toward WR3.	WR3: 롤 작전에서만. WR3을 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3434	TE1: Roll plays only. High-low toward TE1.	TE1: 롤 작전에서만. TE1을 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3435	TE2: Roll plays only. High-low toward TE2.	TE2: 롤 작전에서만. TE2를 위아래로 이중 마크해요.	sentence	OVSET 코치 조정 설명
+S3436	Default: Default flat zone drop depth.	기본: 플랫 구역의 기본 깊이로 물러서요.	sentence	OVSET 코치 조정 설명
+S3437	{n}: Overrides Hard Flat, Cloud Flat, & Soft Squat drop depth.	{n}: 하드 플랫·클라우드 플랫·소프트 스쿼트 구역의 물러서는 깊이를 이 값으로 바꿔요.	template	OVSET 코치 조정 설명
+S3438	Overrides Hard Flat, Cloud Flat, & Soft Squat drop depth.	하드 플랫·클라우드 플랫·소프트 스쿼트 구역의 물러서는 깊이를 이 값으로 바꿔요.	sentence	OVSET 코치 조정 설명(숫자 없이 잡힐 때)
+S3439	Default: Default curl zone drop depth.	기본: 컬 구역의 기본 깊이로 물러서요.	sentence	OVSET 코치 조정 설명
+S3440	{n}: Overrides Curl Flat, Quarter Flat, & Seam Flat drop depth.	{n}: 컬 플랫·쿼터 플랫·심 플랫 구역의 물러서는 깊이를 이 값으로 바꿔요.	template	OVSET 코치 조정 설명
+S3441	Overrides Curl Flat, Quarter Flat, & Seam Flat drop depth.	컬 플랫·쿼터 플랫·심 플랫 구역의 물러서는 깊이를 이 값으로 바꿔요.	sentence	OVSET 코치 조정 설명(숫자 없이 잡힐 때)
+S3442	Default: Default hook zone drop depth.	기본: 훅 구역의 기본 깊이로 물러서요.	sentence	OVSET 코치 조정 설명
+S3443	{n}: Overrides Hook zone drop depth.	{n}: 훅 구역의 물러서는 깊이를 이 값으로 바꿔요.	template	OVSET 코치 조정 설명
+S3444	Overrides Hook zone drop depth.	훅 구역의 물러서는 깊이를 이 값으로 바꿔요.	sentence	OVSET 코치 조정 설명(숫자 없이 잡힐 때)
+S3445	MAN COVERAGE CHECK: STACK	대인 방어 대응: 스택(앞뒤로 선 리시버)	label	OVSET [대문자] 코치 조정
+S3446	MAN COVERAGE CHECK: BUNCH	대인 방어 대응: 번치(몰려 선 리시버)	label	OVSET [대문자] 코치 조정
+S3447	3 MATCH: STACK	커버 3 맞춰 막기: 스택	label	OVSET [대문자] 코치 조정
+S3448	3 MATCH CHECK: BUNCH	커버 3 맞춰 막기: 번치	label	OVSET [대문자] 코치 조정
+S3449	3 MATCH CHECK: TRIPS	커버 3 맞춰 막기: 트립스(한쪽 3명)	label	OVSET [대문자] 코치 조정
+S3450	QUARTERS CHECK: STACK	Quarters 대응: 스택	label	OVSET [대문자] 코치 조정
+S3451	QUARTERS CHECK: BUNCH	Quarters 대응: 번치	label	OVSET [대문자] 코치 조정
+S3452	QUARTERS CHECK: TRIPS	Quarters 대응: 트립스(한쪽 3명)	label	OVSET [대문자] 코치 조정
+S3453	QUARTERS CHECK: 1 REC	Quarters 대응: 혼자 선 리시버	label	OVSET [대문자] 코치 조정
+S3454	QUARTERS CHECK: 1 REC TIGHT	Quarters 대응: 라인 가까이 혼자 선 리시버	label	OVSET [대문자] 코치 조정
+S3455	PALMS CHECK: STACK	Palms 대응: 스택	label	OVSET [대문자] 코치 조정
+S3456	PALMS CHECK: BUNCH	Palms 대응: 번치	label	OVSET [대문자] 코치 조정
+S3457	PALMS CHECK: TRIPS	Palms 대응: 트립스(한쪽 3명)	label	OVSET [대문자] 코치 조정
+S3458	PALMS CHECK: 1 REC	Palms 대응: 혼자 선 리시버	label	OVSET [대문자] 코치 조정
+S3459	PALMS CHECK: 1 REC TIGHT	Palms 대응: 라인 가까이 혼자 선 리시버	label	OVSET [대문자] 코치 조정
+S3460	COVER 6 CHECK: STACK	커버 6 대응: 스택	label	OVSET [대문자] 코치 조정
+S3461	COVER 6 CHECK: BUNCH	커버 6 대응: 번치	label	OVSET [대문자] 코치 조정
+S3462	COVER 6 CHECK: TRIPS	커버 6 대응: 트립스(한쪽 3명)	label	OVSET [대문자] 코치 조정
+S3463	Currently: Lock. No switching or trading.	현재: Lock. 맡은 선수를 바꾸거나 주고받지 않아요.	sentence	OVSET 커버리지 설명
+S3464	Stacked WRs: defenders read and swap inside/outside. Prevents picks.	앞뒤로 선 WR: 수비수가 보고 안쪽·바깥쪽을 나눠 맡아요. 진로 방해(픽)를 막아요.	sentence	OVSET 커버리지 설명
+S3465	Cover 2 Man: 3 on 2. CB + LB combo, safety brackets deep.	커버 2 대인: 3명이 2명을 막아요. CB와 LB가 함께 맡고, S가 깊은 쪽에서 감싸요.	sentence	OVSET 커버리지 설명
+S3466	Inside defender takes back WR, CB takes front. Simple flip.	안쪽 수비수가 뒤쪽 WR, CB가 앞쪽 WR을 맡아요. 간단히 바꿔 맡아요.	sentence	OVSET 커버리지 설명
+S3467	Lock on assigned WR. No swaps. Vulnerable to picks.	맡은 WR만 따라가요. 바꿔 맡지 않아 진로 방해(픽)에 약해요.	sentence	OVSET 커버리지 설명
+S3468	Currently: Lock. No switching through bunch.	현재: Lock. 몰려 선 리시버(번치) 사이에서도 맡은 선수를 바꾸지 않아요.	sentence	OVSET 커버리지 설명
+S3469	Cover 2 Man: 4 on 3. #1/#3 combo, safety brackets deep.	커버 2 대인: 4명이 3명을 막아요. #1·#3을 함께 맡고, S가 깊은 쪽에서 감싸요.	sentence	OVSET 커버리지 설명
+S3470	Lock on assigned WR through bunch. No swaps.	번치 사이에서도 맡은 WR만 따라가요. 바꿔 맡지 않아요.	sentence	OVSET 커버리지 설명
+S3471	Currently: Seam. Man-match on. CBs follow deep, seam takes #2 out/vert.	현재: Seam. 맨 매치(대인처럼 맞춰 막기) 켬. CB는 깊은 경로를 따라가고, 심 수비수가 #2의 바깥·세로 경로를 맡아요.	sentence	OVSET 커버리지 설명
+S3472	Seam flat takes back WR, deep third takes front.	심 플랫 수비수가 뒤쪽 WR, 깊은 3분의 1 구역 수비수가 앞쪽 WR을 맡아요.	sentence	OVSET 커버리지 설명
+S3473	No matching. Pure zone.	맞춰 막기 없이 순수 지역 방어예요.	sentence	OVSET 커버리지 설명
+S3474	Man-match on. CBs follow deep, seam takes #2 out/vert.	맨 매치(대인처럼 맞춰 막기) 켬. CB는 깊은 경로를 따라가고, 심 수비수가 #2의 바깥·세로 경로를 맡아요.	sentence	OVSET 커버리지 설명
+S3475	Currently: Skate. Widen drops toward bunch. Good vs flood routes.	현재: Skate. 번치 쪽으로 넓게 물러서요. 한쪽에 몰리는 경로(플러드)에 강해요.	sentence	OVSET 커버리지 설명
+S3476	Widen drops toward bunch side. Good vs flood routes. Simple.	번치 쪽으로 넓게 물러서요. 플러드(한쪽에 몰리는 경로)에 강하고 단순해요.	sentence	OVSET 커버리지 설명
+S3477	CBs follow deep. Seam on #2 out/vert. Hooks match #3 out/vert. Swap on routes.	CB는 깊은 경로를 따라가요. 심 수비수는 #2, 훅 수비수는 #3의 바깥·세로 경로를 맡아요. 경로에 따라 바꿔 맡아요.	sentence	OVSET 커버리지 설명
+S3478	Skinny + backside CB locks his WR man everywhere.	Skinny에 더해, 반대편 CB가 자기 WR을 어디든 대인으로 따라가요.	sentence	OVSET 커버리지 설명
+S3479	Currently: Skinny. CBs match deep, seam on #2, hooks match #3 on specific routes.	현재: Skinny. CB는 깊은 경로를 맞춰 막고, 심 수비수는 #2를, 훅 수비수는 특정 경로의 #3을 맡아요.	sentence	OVSET 커버리지 설명
+S3480	Widen drops toward trips. Good vs flood routes without complex matching.	트립스(한쪽 3명) 쪽으로 넓게 물러서요. 복잡한 맞춰 막기 없이 플러드에 강해요.	sentence	OVSET 커버리지 설명
+S3481	CBs follow deep. Seam on #2 out/vert. Hooks match #3 on specific routes. Swap on routes.	CB는 깊은 경로를 따라가요. 심 수비수는 #2의 바깥·세로, 훅 수비수는 특정 경로의 #3을 맡아요. 경로에 따라 바꿔 맡아요.	sentence	OVSET 커버리지 설명
+S3482	Currently: Quarters. CB #1 deep, S #2 vert, flat takes #2 short, LB on #3.	현재: Quarters. CB는 #1을 깊게, S는 #2 세로, 플랫 수비수는 #2 짧은 경로, LB는 #3을 맡아요.	sentence	OVSET 커버리지 설명
+S3483	CB on #1 deep. S on #2 vert. Flat takes #2 short. LB on #3. Swap on routes.	CB는 #1을 깊게, S는 #2 세로, 플랫 수비수는 #2 짧은 경로, LB는 #3을 맡아요. 경로에 따라 바꿔 맡아요.	sentence	OVSET 커버리지 설명
+S3484	3 on 2. CB + flat combo, safety brackets deep.	3명이 2명을 막아요. CB와 플랫 수비수가 함께 맡고, S가 깊은 쪽에서 감싸요.	sentence	OVSET 커버리지 설명
+S3485	Currently: Box. Each defender owns a direction: deep out, deep in, flat, short in.	현재: Box. 수비수마다 방향을 맡아요: 깊은 바깥, 깊은 안쪽, 옆 짧은 곳(플랫), 짧은 안쪽.	sentence	OVSET 커버리지 설명
+S3486	CB deep out, S deep in, flat, LB short in. Each owns a quadrant.	CB는 깊은 바깥, S는 깊은 안쪽, 플랫 수비수는 옆 짧은 곳, LB는 짧은 안쪽. 각자 네 구역 중 하나를 맡아요.	sentence	OVSET 커버리지 설명
+S3487	Box + CB locks #1 man if he stays outside.	Box에 더해, #1이 바깥에 머물면 CB가 대인으로 붙어요.	sentence	OVSET 커버리지 설명
+S3488	4 on 3. Flat locks #2. CB + LB combo #1/#3. S brackets deep.	4명이 3명을 막아요. 플랫 수비수는 #2에 붙고, CB와 LB가 #1·#3을 함께 맡고, S가 깊은 쪽에서 감싸요.	sentence	OVSET 커버리지 설명
+S3489	CB #1 deep. S #2 vert. Flat takes #2 short/in. LB on #3 short or vert. Swap on routes.	CB는 #1을 깊게, S는 #2 세로, 플랫 수비수는 #2 짧은·안쪽 경로, LB는 #3 짧은 경로나 세로를 맡아요. 경로에 따라 바꿔 맡아요.	sentence	OVSET 커버리지 설명
+S3490	All-verts: deep defenders convert to zone. Other routes: normal quarters.	모두 세로 경로면 깊은 수비수가 지역 방어로 바꿔요. 다른 경로면 보통 Quarters처럼 막아요.	sentence	OVSET 커버리지 설명
+S3491	Currently: Solo. Weak CB locks lone WR man. S free to help strong side.	현재: Solo. 약한 쪽 CB가 혼자 선 WR에 대인으로 붙고, S는 강한 쪽(리시버 많은 쪽)을 자유롭게 도와요.	sentence	OVSET 커버리지 설명
+S3492	Weak CB locks lone WR man. S free to poach strong-side #3.	약한 쪽 CB가 혼자 선 WR에 대인으로 붙고, S는 강한 쪽 #3을 가로채러 갈 수 있어요.	sentence	OVSET 커버리지 설명
+S3493	S takes lone WR inside-breakers. CB free to help strong side.	S가 혼자 선 WR의 안쪽으로 꺾는 경로를 맡고, CB는 강한 쪽을 자유롭게 도와요.	sentence	OVSET 커버리지 설명
+S3494	Both CB and S on lone WR. No poach player.	CB와 S가 함께 혼자 선 WR을 맡아요. 가로채러 가는 선수는 없어요.	sentence	OVSET 커버리지 설명
+S3495	Currently: Solo. CB locks tight lone WR man. S free to help strong side.	현재: Solo. CB가 라인 가까이 혼자 선 WR에 대인으로 붙고, S는 강한 쪽을 자유롭게 도와요.	sentence	OVSET 커버리지 설명
+S3496	CB locks tight lone WR man. S free to help strong side.	CB가 라인 가까이 혼자 선 WR에 대인으로 붙고, S는 강한 쪽을 자유롭게 도와요.	sentence	OVSET 커버리지 설명
+S3497	S takes inside-breakers from tight lone WR. CB free to help strong side.	S가 라인 가까이 혼자 선 WR의 안쪽으로 꺾는 경로를 맡고, CB는 강한 쪽을 자유롭게 도와요.	sentence	OVSET 커버리지 설명
+S3498	Both CB and S on tight lone WR. No poach help.	CB와 S가 함께 라인 가까이 혼자 선 WR을 맡아요. 가로채러 가는 도움은 없어요.	sentence	OVSET 커버리지 설명
+S3499	Both CB and S on tight lone WR. No poach player.	CB와 S가 함께 라인 가까이 혼자 선 WR을 맡아요. 가로채러 가는 선수는 없어요.	sentence	OVSET 커버리지 설명
+S3500	Currently: Palms. CB reads #2. Jumps flat, else quarters-style. 2-read coverage.	현재: Palms. CB가 #2를 보고, #2가 옆 짧은 곳(플랫)으로 가면 달려들고 아니면 Quarters처럼 막아요. 두 선수를 읽는 수비예요.	sentence	OVSET 커버리지 설명
+S3501	CB reads #2: flat, CB jumps and S on #1. Both vert: CB #1, S #2. 2-read.	CB가 #2를 읽어요: 플랫이면 CB가 달려들고 S가 #1을 맡아요. 둘 다 세로면 CB는 #1, S는 #2. 두 선수를 읽어요.	sentence	OVSET 커버리지 설명
+S3502	Currently: Box. Each defender owns a direction around bunch.	현재: Box. 번치 주변에서 수비수마다 방향을 하나씩 맡아요.	sentence	OVSET 커버리지 설명
+S3503	Currently: Stubbie. CB locks #1 man. N/S/LB share #2/#3 with palms reads.	현재: Stubbie. CB는 #1에 대인으로 붙고, N(니켈)·S·LB가 Palms처럼 읽으며 #2·#3을 나눠 맡아요.	sentence	OVSET 커버리지 설명
+S3504	CB locks #1 man. N/S/LB share #2/#3. N jumps #2 outs; both deep: N #2, S #3.	CB는 #1에 대인으로 붙고, N(니켈)·S·LB가 #2·#3을 나눠 맡아요. #2가 바깥으로 꺾으면 N이 달려들고, 둘 다 깊으면 N은 #2, S는 #3.	sentence	OVSET 커버리지 설명
+S3505	CB and N zone off if #1 stays short (~6 yds). Good vs iso corner routes in red zone.	#1이 짧게(6야드 안팎) 머물면 CB와 N(니켈)이 지역 방어로 바꿔요. 득점권에서 혼자 선 리시버의 코너 경로에 강해요.	sentence	OVSET 커버리지 설명
+S3506	Weak CB locks lone WR man. S poaches strong-side #3.	약한 쪽 CB가 혼자 선 WR에 대인으로 붙고, S는 강한 쪽 #3을 가로채러 가요.	sentence	OVSET 커버리지 설명
+S3507	S takes inside-breakers from lone WR. CB free to help strong side.	S가 혼자 선 WR의 안쪽으로 꺾는 경로를 맡고, CB는 강한 쪽을 자유롭게 도와요.	sentence	OVSET 커버리지 설명
+S3508	CB reads #2: jumps flat, S stays on top. Both deep: quarters. 2-read.	CB가 #2를 읽어 플랫이면 달려들고, S는 위를 지켜요. 둘 다 깊으면 Quarters처럼 막아요. 두 선수를 읽어요.	sentence	OVSET 커버리지 설명
+S3509	Currently: Stubbie. CB locks #1 man. N/S/LB share #2/#3.	현재: Stubbie. CB는 #1에 대인으로 붙고, N(니켈)·S·LB가 #2·#3을 나눠 맡아요.	sentence	OVSET 커버리지 설명
+S3510	CB locks #1 man. N/S/LB share #2/#3. N jumps outs; both deep: N #2, S #3.	CB는 #1에 대인으로 붙고, N(니켈)·S·LB가 #2·#3을 나눠 맡아요. 바깥으로 꺾으면 N이 달려들고, 둘 다 깊으면 N은 #2, S는 #3.	sentence	OVSET 커버리지 설명
+S3511	SLIGHT PROTECTION VS. MOST QUICK PASS BLOCK SHED MOVES	패스 블록 때 대부분의 빠른 떨치기 기술을 조금 막아 내요	sentence	OVSET 능력 설명
+S3512	INCREASED BLOCKER RESISTANCE POINTS	블로커 저항 포인트가 늘어요	sentence	OVSET 능력 설명
+S3513	SPECTACULAR CATCH/SWAT ANIMATIONS FOR LURKING DEFENDERS	숨어 기다리던 수비수가 멋진 캐치·쳐내기 동작을 해요	sentence	OVSET 능력 설명
+S3514	TIGHTER COVERAGE & MORE INTS ON CONTESTED CATCHES	다투는 캐치에서 더 바짝 막고 인터셉트가 늘어요	sentence	OVSET 능력 설명
+S3515	HIGHLIGHTS USER DEFENDERS	사용자가 조종하는 수비수를 강조해 보여 줘요	sentence	OVSET 능력 설명
+S3516	INCREASED COMPOSURE GAINS	침착함이 더 많이 올라요	sentence	OVSET 능력 설명
+S3517	Rush for {n}-{n2} Yards {n3}+ Times	{n}~{n2}야드 러싱 {n3}회 이상	template	OVSET 경기일 목표(사용자 보고: S1177 'Rush {n}+ Yards {n2} Times'에 잘못 붙던 것)
+S3518	GAMEPLAY	경기 중	label	OVSET [대문자] 그래픽 구역
+S3519	PASSING	패스	label	OVSET [대문자] 구역
+S3520	RUSHING	러싱(달리기)	label	OVSET [대문자] 구역
+S3521	SOUND	소리	label	OVSET [대문자] 구역
+S3522	CUTSCENE	컷신	label	OVSET [대문자] 그래픽 구역
+S3523	PLAY CALL	작전 선택	label	OVSET [대문자] 구역
+S3524	PRE-GAME	경기 전	label	OVSET [대문자] 구역
+S3525	ON-FIELD	필드	label	OVSET [대문자] 구역
+S3526	COACH MODE	코치 모드	label	OVSET [대문자] 구역
+S3527	SETTINGS	설정	label	OVSET [대문자] 구역
+S3528	DEFENSIVE PERSPECTIVE	수비 시점	label	OVSET [대문자] 카메라
+S3529	DISABLE SWITCH STICK	선수 전환 스틱 끄기	label	OVSET [대문자] 게임 조작
+S3530	WR FOR USER TEAMS	내 팀 AI 리시버	label	OVSET [대문자] 게임 조작(AI가 윗줄로 갈라질 때)
+S3531	TIGHT ENDS SUB OUT	TE 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체(FULLBACKS & 다음 줄로 갈라질 때)
+S3532	TIGHT ENDS SUB IN	TE 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체(FULLBACKS & 다음 줄로 갈라질 때)
+S3533	LT + Playmaker [FLICK]	LT + 플레이메이커(리시버 경로 바꾸기) [튕기기]	label	OVSET 버튼 배치
+S3534	Accessibility option to turn dynamic and pulsing	화면이 흔들리거나 번쩍이는	sentence	OVSET 접근성 설명 첫 줄(두 줄이 따로 잡힘, unknown 3회)
+S3535	camera effects on or off.	카메라 효과를 켜고 끄는 접근성 옵션이에요.	sentence	OVSET 접근성 설명 둘째 줄(두 줄이 따로 잡힘, unknown 3회)
+S3536	Play games with Jordan Brand gear equipped and complete Jordan Brand Quests.	Jordan 브랜드 장비를 착용하고 경기를 뛰며 Jordan 브랜드 퀘스트를 완료하세요.	sentence	OVSET 브랜드 설명(두 줄)
+S3537	Brand Rep Jordan Unlocked	Jordan 브랜드 대표 단계 해금	label	OVSET 브랜드 알림(S1302 표기)
+S3538	Jordan Brand Rep Unlocked	Jordan 브랜드 대표 단계 해금	label	OVSET 브랜드 알림(S1013 표기)
+S3539	Reach Influence Level {n} with Brand Rep Jordan	Jordan 브랜드 대표 영향력 {n}단계 달성	template	OVSET 브랜드 목표(S1285 표기)
+S3540	JORDAN REP	Jordan 대표	label	OVSET [대문자] 브랜드 단계(S1014 표기)
+S3541	JORDAN REP INFLUENCE	Jordan 대표 영향력	label	OVSET [대문자] 브랜드 단계(S1015 표기)
+S3542	Jordan Ambassador	Jordan 앰배서더	label	OVSET 브랜드 단계(S1016 표기)
+S3543	Face of Jordan	Jordan의 얼굴	label	OVSET 브랜드 단계(S1017 표기)
+S3544	Brand Rep Nike Unlocked	Nike 브랜드 대표 단계 해금	label	OVSET 브랜드 알림(S1302 표기)
+S3545	Nike Brand Rep Unlocked	Nike 브랜드 대표 단계 해금	label	OVSET 브랜드 알림(S1013 표기)
+S3546	Reach Influence Level {n} with Brand Rep Nike	Nike 브랜드 대표 영향력 {n}단계 달성	template	OVSET 브랜드 목표(S1285 표기)
+S3547	NIKE REP	Nike 대표	label	OVSET [대문자] 브랜드 단계(S1014 표기)
+S3548	NIKE REP INFLUENCE	Nike 대표 영향력	label	OVSET [대문자] 브랜드 단계(S1015 표기)
+S3549	Nike Ambassador	Nike 앰배서더	label	OVSET 브랜드 단계(S1016 표기)
+S3550	Face of Nike	Nike의 얼굴	label	OVSET 브랜드 단계(S1017 표기)
+S3551	Brand Rep AMEX Unlocked	AMEX 브랜드 대표 단계 해금	label	OVSET 브랜드 알림(S1302 표기)
+S3552	Reach Influence Level {n} with Brand Rep AMEX	AMEX 브랜드 대표 영향력 {n}단계 달성	template	OVSET 브랜드 목표(S1285 표기)
+S3553	AMEX Brand Representative	AMEX 브랜드 대표	label	OVSET 브랜드 단계(S1011 표기)
+S3554	Brand Rep Lowe's Unlocked	Lowe's 브랜드 대표 단계 해금	label	OVSET 브랜드 알림(S1302 표기)
+S3555	Reach Influence Level {n} with Brand Rep Lowe's	Lowe's 브랜드 대표 영향력 {n}단계 달성	template	OVSET 브랜드 목표(S1285 표기)
+S3556	Lowe's Brand Representative	Lowe's 브랜드 대표	label	OVSET 브랜드 단계(S1011 표기)
+S3557	Air Jordan 5 Yellow	Air Jordan 5 옐로	label	OVSET 브랜드 장비(S1059 표기)
+S3558	JORDAN FITTED SHORTS	Jordan 핏 반바지	label	OVSET [대문자] 브랜드 장비
+S3559	Jordan Gray Fitted Shorts	Jordan 그레이 핏 반바지	label	OVSET 브랜드 장비(S1059 표기)
+S3560	Air Jordan 1 Mid White	Air Jordan 1 미드 화이트	label	OVSET 브랜드 장비(S1059 표기)
+S3561	Jordan Brown Mouthpiece	Jordan 브라운 마우스피스	label	OVSET 브랜드 장비(S1059 표기)
+S3562	WEAR AND TEAR OVERRIDE SUB STRATEGY QUARTERBACK	QB 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3563	WEAR AND TEAR SUB STRATEGY QUARTERBACK	QB 교체 방식	label	OVSET [대문자] 자동 교체
+S3564	WEAR AND TEAR CUSTOM OUT QUARTERBACK	QB 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3565	WEAR AND TEAR CUSTOM IN QUARTERBACK	QB 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3566	Enable Override default sub strategy for quarterback.	QB는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3567	Quarterback override sub strategy.	QB 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3568	WEAR AND TEAR OVERRIDE SUB STRATEGY HALFBACK	HB 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3569	WEAR AND TEAR SUB STRATEGY HALFBACK	HB 교체 방식	label	OVSET [대문자] 자동 교체
+S3570	WEAR AND TEAR CUSTOM OUT HALFBACK	HB 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3571	WEAR AND TEAR CUSTOM IN HALFBACK	HB 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3572	Enable Override default sub strategy for halfback.	HB는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3573	Halfback override sub strategy.	HB 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3574	WEAR AND TEAR OVERRIDE SUB STRATEGY WIDE RECEIVER	WR 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3575	WEAR AND TEAR SUB STRATEGY WIDE RECEIVER	WR 교체 방식	label	OVSET [대문자] 자동 교체
+S3576	WEAR AND TEAR CUSTOM OUT WIDE RECEIVER	WR 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3577	WEAR AND TEAR CUSTOM IN WIDE RECEIVER	WR 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3578	Enable Override default sub strategy for wide receiver.	WR은 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3579	Wide receiver override sub strategy.	WR 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3580	WEAR AND TEAR OVERRIDE SUB STRATEGY TIGHT END	TE 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3581	WEAR AND TEAR SUB STRATEGY TIGHT END	TE 교체 방식	label	OVSET [대문자] 자동 교체
+S3582	WEAR AND TEAR CUSTOM OUT TIGHT END	TE 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3583	WEAR AND TEAR CUSTOM IN TIGHT END	TE 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3584	Enable Override default sub strategy for tightend.	TE는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3585	Tight end override sub strategy.	TE 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3586	WEAR AND TEAR OVERRIDE SUB STRATEGY OFFENSIVE LINE	OL 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3587	WEAR AND TEAR SUB STRATEGY OFFENSIVE LINE	OL 교체 방식	label	OVSET [대문자] 자동 교체
+S3588	WEAR AND TEAR CUSTOM OUT OFFENSIVE LINE	OL 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3589	WEAR AND TEAR CUSTOM IN OFFENSIVE LINE	OL 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3590	Enable Override default sub strategy for offensive line.	OL은 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3591	Offensive line override sub strategy.	OL 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3592	WEAR AND TEAR OVERRIDE SUB STRATEGY LINEBACKER	LB 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3593	WEAR AND TEAR SUB STRATEGY LINEBACKER	LB 교체 방식	label	OVSET [대문자] 자동 교체
+S3594	WEAR AND TEAR CUSTOM OUT LINEBACKER	LB 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3595	WEAR AND TEAR CUSTOM IN LINEBACKER	LB 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3596	Enable Override default sub strategy for linebacker.	LB는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3597	Linebacker override sub strategy.	LB 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3598	WEAR AND TEAR OVERRIDE SUB STRATEGY DEFENSIVE TACKLE	DT 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3599	WEAR AND TEAR SUB STRATEGY DEFENSIVE TACKLE	DT 교체 방식	label	OVSET [대문자] 자동 교체
+S3600	WEAR AND TEAR CUSTOM OUT DEFENSIVE TACKLE	DT 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3601	WEAR AND TEAR CUSTOM IN DEFENSIVE TACKLE	DT 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3602	Enable Override default sub strategy for defensive tackle.	DT는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3603	Defensive tackle override sub strategy.	DT 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3604	WEAR AND TEAR OVERRIDE SUB STRATEGY EDGE RUSHER	EDGE 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3605	WEAR AND TEAR SUB STRATEGY EDGE RUSHER	EDGE 교체 방식	label	OVSET [대문자] 자동 교체
+S3606	WEAR AND TEAR CUSTOM OUT EDGE RUSHER	EDGE 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3607	WEAR AND TEAR CUSTOM IN EDGE RUSHER	EDGE 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3608	Enable Override default sub strategy for edge rusher.	EDGE는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3609	Edge rusher override sub strategy.	EDGE 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3610	WEAR AND TEAR OVERRIDE SUB STRATEGY CORNERBACK	CB 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3611	WEAR AND TEAR SUB STRATEGY CORNERBACK	CB 교체 방식	label	OVSET [대문자] 자동 교체
+S3612	WEAR AND TEAR CUSTOM OUT CORNERBACK	CB 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3613	WEAR AND TEAR CUSTOM IN CORNERBACK	CB 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3614	Enable Override default sub strategy for cornerback.	CB는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3615	Cornerback override sub strategy.	CB 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3616	WEAR AND TEAR OVERRIDE SUB STRATEGY SAFETY	S 교체 방식 직접 정하기	label	OVSET [대문자] 자동 교체
+S3617	WEAR AND TEAR SUB STRATEGY SAFETY	S 교체 방식	label	OVSET [대문자] 자동 교체
+S3618	WEAR AND TEAR CUSTOM OUT SAFETY	S 뺄 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3619	WEAR AND TEAR CUSTOM IN SAFETY	S 다시 넣을 때 체력(직접 설정)	label	OVSET [대문자] 자동 교체
+S3620	Enable Override default sub strategy for safety.	S는 기본 교체 방식 대신 직접 정한 방식을 써요.	sentence	OVSET 자동 교체 설명
+S3621	Safety override sub strategy.	S 교체 방식을 직접 정해요.	sentence	OVSET 자동 교체 설명
+S3622	QUARTERBACK SUB OUT	QB 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3623	QUARTERBACK SUB IN	QB 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3624	Change the frequency of Quarterback being substituted out during a game.	경기 중 QB를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3625	Change the frequency of Quarterback being substituted in during a game.	경기 중 쉬던 QB를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3626	RUNNING BACKS SUB OUT	RB 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3627	RUNNING BACKS SUB IN	RB 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3628	Change the frequency of Running Backs being substituted out during a game.	경기 중 RB를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3629	Change the frequency of Running Backs being substituted in during a game.	경기 중 쉬던 RB를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3630	WIDE RECEIVERS SUB OUT	WR 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3631	WIDE RECEIVERS SUB IN	WR 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3632	Change the frequency of Wide Receivers being substituted out during a game.	경기 중 WR을 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3633	Change the frequency of Wide Receivers being substituted in during a game.	경기 중 쉬던 WR을 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3634	FULLBACKS & TIGHT ENDS SUB OUT	FB·TE 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3635	FULLBACKS & TIGHT ENDS SUB IN	FB·TE 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3636	Change the frequency of Fullbacks & Tight Ends being substituted out during a game.	경기 중 FB·TE를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3637	Change the frequency of Fullbacks & Tight Ends being substituted in during a game.	경기 중 쉬던 FB·TE를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3638	OFFENSIVE LINEMEN SUB OUT	OL 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3639	OFFENSIVE LINEMEN SUB IN	OL 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3640	Change the frequency of Offensive Linemen being substituted out during a game.	경기 중 OL을 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3641	Change the frequency of Offensive Linemen being substituted in during a game.	경기 중 쉬던 OL을 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3642	DEFENSIVE TACKLES SUB OUT	DT 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3643	DEFENSIVE TACKLES SUB IN	DT 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3644	Change the frequency of Defensive Tackles being substituted out during a game.	경기 중 DT를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3645	Change the frequency of Defensive Tackles being substituted in during a game.	경기 중 쉬던 DT를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3646	EDGE RUSHERS SUB OUT	EDGE 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3647	EDGE RUSHERS SUB IN	EDGE 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3648	Change the frequency of Edge Rushers being substituted out during a game.	경기 중 EDGE를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3649	Change the frequency of Edge Rushers being substituted in during a game.	경기 중 쉬던 EDGE를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3650	LINEBACKERS SUB OUT	LB 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3651	LINEBACKERS SUB IN	LB 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3652	Change the frequency of Linebackers being substituted out during a game.	경기 중 LB를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3653	Change the frequency of Linebackers being substituted in during a game.	경기 중 쉬던 LB를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3654	CORNERBACKS SUB OUT	CB 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3655	CORNERBACKS SUB IN	CB 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3656	Change the frequency of Cornerbacks being substituted out during a game.	경기 중 CB를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3657	Change the frequency of Cornerbacks being substituted in during a game.	경기 중 쉬던 CB를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3658	SAFETIES SUB OUT	S 교체(뺄 때 체력)	label	OVSET [대문자] 자동 교체
+S3659	SAFETIES SUB IN	S 복귀(넣을 때 체력)	label	OVSET [대문자] 자동 교체
+S3660	Change the frequency of Safeties being substituted out during a game.	경기 중 S를 얼마나 자주 빼서 쉬게 할지 정해요.	sentence	OVSET 자동 교체 설명
+S3661	Change the frequency of Safeties being substituted in during a game.	경기 중 쉬던 S를 얼마나 자주 다시 넣을지 정해요.	sentence	OVSET 자동 교체 설명
+S3662	CPU: Minor | GPU: Minor | VRAM: Minor	부담 — CPU: 적음 | GPU: 적음 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3663	CPU: Minor | GPU: Minor | VRAM: Moderate	부담 — CPU: 적음 | GPU: 적음 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3664	CPU: Minor | GPU: Minor | VRAM: Major	부담 — CPU: 적음 | GPU: 적음 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3665	CPU: Minor | GPU: Moderate | VRAM: Minor	부담 — CPU: 적음 | GPU: 보통 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3666	CPU: Minor | GPU: Moderate | VRAM: Moderate	부담 — CPU: 적음 | GPU: 보통 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3667	CPU: Minor | GPU: Moderate | VRAM: Major	부담 — CPU: 적음 | GPU: 보통 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3668	CPU: Minor | GPU: Major | VRAM: Minor	부담 — CPU: 적음 | GPU: 큼 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3669	CPU: Minor | GPU: Major | VRAM: Moderate	부담 — CPU: 적음 | GPU: 큼 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3670	CPU: Minor | GPU: Major | VRAM: Major	부담 — CPU: 적음 | GPU: 큼 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3671	CPU: Moderate | GPU: Minor | VRAM: Minor	부담 — CPU: 보통 | GPU: 적음 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3672	CPU: Moderate | GPU: Minor | VRAM: Moderate	부담 — CPU: 보통 | GPU: 적음 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3673	CPU: Moderate | GPU: Minor | VRAM: Major	부담 — CPU: 보통 | GPU: 적음 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3674	CPU: Moderate | GPU: Moderate | VRAM: Minor	부담 — CPU: 보통 | GPU: 보통 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3675	CPU: Moderate | GPU: Moderate | VRAM: Moderate	부담 — CPU: 보통 | GPU: 보통 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3676	CPU: Moderate | GPU: Moderate | VRAM: Major	부담 — CPU: 보통 | GPU: 보통 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3677	CPU: Moderate | GPU: Major | VRAM: Minor	부담 — CPU: 보통 | GPU: 큼 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3678	CPU: Moderate | GPU: Major | VRAM: Moderate	부담 — CPU: 보통 | GPU: 큼 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3679	CPU: Moderate | GPU: Major | VRAM: Major	부담 — CPU: 보통 | GPU: 큼 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3680	CPU: Major | GPU: Minor | VRAM: Minor	부담 — CPU: 큼 | GPU: 적음 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3681	CPU: Major | GPU: Minor | VRAM: Moderate	부담 — CPU: 큼 | GPU: 적음 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3682	CPU: Major | GPU: Minor | VRAM: Major	부담 — CPU: 큼 | GPU: 적음 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3683	CPU: Major | GPU: Moderate | VRAM: Minor	부담 — CPU: 큼 | GPU: 보통 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3684	CPU: Major | GPU: Moderate | VRAM: Moderate	부담 — CPU: 큼 | GPU: 보통 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3685	CPU: Major | GPU: Moderate | VRAM: Major	부담 — CPU: 큼 | GPU: 보통 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3686	CPU: Major | GPU: Major | VRAM: Minor	부담 — CPU: 큼 | GPU: 큼 | VRAM: 적음	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3687	CPU: Major | GPU: Major | VRAM: Moderate	부담 — CPU: 큼 | GPU: 큼 | VRAM: 보통	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3688	CPU: Major | GPU: Major | VRAM: Major	부담 — CPU: 큼 | GPU: 큼 | VRAM: 큼	label	OVSET 그래픽 부담 표시(27가지 조합)
+S3689	RECEIVE	공 받기(리시브)	label	OVVAL [대문자] 동전 던지기 값(사용자 선택 2026-12-22)
+S3690	RECEIVE WITH WIND	바람 등지고 공 받기	label	OVVAL [대문자] 동전 던지기 값(사용자 선택 2026-12-22)
+S3691	RECEIVE AGAINST WIND	바람 안고 공 받기	label	OVVAL [대문자] 동전 던지기 값(사용자 선택 2026-12-22)
+S3692	WITH WIND	바람 등지기	label	OVVAL [대문자] 동전 던지기 값(사용자 선택 2026-12-22)
+S3693	AGAINST WIND	바람 안기	label	OVVAL [대문자] 동전 던지기 값(사용자 선택 2026-12-22)
+S3694	OVERRIDE NORMAL	직접: 보통	label	OVVAL [대문자] 자동 교체 방식 값(사용자 선택 2026-12-22)
+S3695	OVERRIDE KEEP FRESH	직접: 체력 아끼기	label	OVVAL [대문자] 자동 교체 방식 값(사용자 선택 2026-12-22)
+S3696	OVERRIDE GRIND IT OUT	직접: 버티기(주전 오래 쓰기)	label	OVVAL [대문자] 자동 교체 방식 값(사용자 선택 2026-12-22)
+S3697	OVERRIDE CUSTOM	직접: 사용자 설정	label	OVVAL [대문자] 자동 교체 방식 값(사용자 선택 2026-12-22)
+S3698	NO HUDDLE	노허들(작전 회의 없이 빨리)	label	OVVAL [대문자] 코치 조정 공격 속도 값(사용자 선택 2026-12-22)
+S3699	CHEW CLOCK	시간 끌기	label	OVVAL [대문자] 코치 조정 공격 속도 값(사용자 선택 2026-12-22)
+S3700	O.O.P & TIME (DEFAULT)	포켓 이탈+시간(기본)	label	OVVAL [대문자] 코치 조정 플라스터 시작 조건 값(사용자 선택 2026-12-22)
+S3701	O.O.P	포켓 이탈	label	OVVAL [대문자] 코치 조정 플라스터 시작 조건 값(사용자 선택 2026-12-22)
+S3702	HIGHEST WR (DEFAULT)	최고 WR(기본)	label	OVVAL [대문자] 코치 조정 롤 커버리지 값(사용자 선택 2026-12-22)
+S3703	AUTO-ACCEPT	자동 수락	label	OVVAL [대문자] 코치 조정 코치 제안 값(사용자 선택 2026-12-22)
+S3704	PRE-SNAP ONLY	스냅 전에만	label	OVVAL [대문자] 화면 안내 값(사용자 선택 2026-12-22)
+S3705	GOALS ONLY	목표만	label	OVVAL [대문자] 화면 안내 하단 띠 값(사용자 선택 2026-12-22)
+S3706	SCORES ONLY	점수만	label	OVVAL [대문자] 화면 안내 하단 띠 값(사용자 선택 2026-12-22)
+S3707	OFF AT PLAYCALL	작전 선택 때 끄기	label	OVVAL [대문자] 게임 옵션 플레이 클락 값(사용자 선택 2026-12-22)
+S3708	DEUTERANOMALY - GREEN WEAK	녹색약	label	OVVAL [대문자] 접근성 색각 보정 값(사용자 선택 2026-12-22)
+S3709	PROTANOMALY - RED WEAK	적색약	label	OVVAL [대문자] 접근성 색각 보정 값(사용자 선택 2026-12-22)
+S3710	TRITANOMALY - BLUE WEAK	청색약	label	OVVAL [대문자] 접근성 색각 보정 값(사용자 선택 2026-12-22)

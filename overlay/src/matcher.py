@@ -387,6 +387,77 @@ def degree_ok(cand: str, en: str) -> bool:
     return True
 
 
+# OVSET(2026-12-22) 고유명사·숫자 검사: 퍼지 비교에서 '다른 낱말 하나만 바뀐' 문구가 붙던 것을 막습니다.
+# 사용자 보고 세 건: 'FALSE START' → S2091 FIRST START(첫 선발), 'Rush for 1-5 Yards 5+ Times' → S1177 'Rush {n}+ Yards
+# {n2} Times'(5야드 이상 달리기 5회), 'Brand Rep Jordan Unlocked'·'Play games with Jordan Brand gear…' → Oakley 항목.
+# - 고유명사 낱말(대소문자 섞인 글에서 대문자로 시작하고 소문자가 있는 3글자 이상 낱말, 문장 첫 낱말은 제외 — 단 낱말 60% 이상이
+#   대문자로 시작하는 제목꼴이면 첫 낱말도 포함): 양쪽 모두 상대 쪽에 짝이 있어야 함(언제나).
+# - 대문자 낱말(대문자 줄의 낱말 전부, 섞인 글 속 4글자 이상 대문자 낱말): 비교 비율이 STRICT_BELOW(0.92) 미만일 때만, 사전 쪽 낱말이
+#   화면 쪽에 짝이 있는지 검사(화면 쪽에 남는 낱말은 탭 막대처럼 옆 항목이 붙은 것일 수 있어 허용).
+#   (OCR이 대문자 줄을 조금 깨뜨린 'CPU: Minor I GPIJ: Minor' 같은 높은 비율은 그대로 두고, 'FALSE START'↔'FIRST START'(0.80),
+#   'BRAND REP JORDAN UNLOCKED'↔'…OAKLEY…'(0.82)처럼 낱말이 통째로 다른 낮은 비율만 막음)
+# - 짝: 글자 비율 0.75 이상(4글자 이하 0.66, 7글자 이상 0.70), 또는 붙여 쓴 키에 포함. 연결어(the, of, and …)·3글자 미만은 보지 않음.
+# - 숫자: OCR 쪽 숫자 덩어리가 사전 쪽에 모두 있어야 함(사전 문구가 6낱말 이하이거나 비율이 0.92 미만일 때).
+#   줄 끝 숫자가 잘려(_trim) 빠진 것은 괜찮고, 화면에 없는 숫자가 사전에 다른 값으로 있으면 거부('Air Jordan 5' ↛ 'Air Jordan 1').
+# - 범위(1-5): 한쪽에만 있으면 거부.
+_SIG_STOP = CONNECT | {"and", "the", "for", "with", "you", "your", "are", "has", "have", "all", "any"}
+STRICT_BELOW = 0.92
+
+
+def _sig_tokens(s: str) -> tuple[list[str], list[str]]:
+    """(고유명사 낱말 키, 대문자 낱말 키)."""
+    t = light(SLOT_RE.sub(" ", s))
+    words = t.split()
+    caps = upper_share(t) >= 0.9
+    lets = [re.sub(r"[^A-Za-z]", "", w) for w in words]
+    content = [x for x in lets if len(x) >= 3 and x.lower() not in _SIG_STOP]
+    title = bool(content) and sum(1 for x in content if x[0].isupper()) >= 0.6 * len(content)
+    proper, upper = [], []
+    for i, (w, x) in enumerate(zip(words, lets)):
+        if len(x) < 3 or x.lower() in _SIG_STOP:
+            continue
+        k = key(w)
+        if len(k) < 3:
+            continue
+        if caps or (x.isupper() and len(x) >= 4):
+            upper.append(k)
+        elif x[0].isupper() and re.search(r"[a-z]", x) and (title or (i > 0 and not SENT_END.search(words[i - 1]))):
+            proper.append(k)
+    return proper, upper
+
+
+def _tok_pair(t: str, o: str) -> bool:
+    n = min(len(t), len(o))
+    return ratio(t, o) >= (0.66 if n <= 4 else 0.75 if n <= 6 else 0.7)   # 긴 낱말은 OCR 깨짐 여유('PLAYBIJUKS')
+
+
+def proper_ok(cand: str, en: str, r: float = 1.0, nums: bool = True) -> bool:
+    """OVSET: 고유명사·대문자 낱말·숫자·범위가 서로 맞는지(nums=False: 틀 경로, 숫자 목록 비교는 생략 — 개수는 따로 봄)."""
+    en_l = SLOT_RE.sub(" ", en)
+    ta, tb = _tokens(cand), _tokens(en_l)
+    ka, kb = key(cand), key(en_l)
+
+    def has(t, others, okey):
+        return t in okey or any(_tok_pair(t, o) or (len(o) >= 3 and o in t) for o in others)
+    pa, ua = _sig_tokens(cand)
+    pb, ub = _sig_tokens(en)
+    strict = r < STRICT_BELOW
+    if any(not has(t, ta, ka) for t in pb + (ub if strict else [])):
+        return False
+    if any(not has(t, tb, kb) for t in pa):          # 대문자 낱말은 사전 쪽만 봄(화면 쪽 남는 낱말 = 옆 항목이 붙은 것일 수 있음)
+        return False
+    lc, le = light(cand), light(en_l)
+    if nums and (strict or len(le.split()) <= 6):
+        na, nb = re.findall(r"\d+", lc), re.findall(r"\d+", le)
+        for d in set(na):
+            if na.count(d) > nb.count(d):
+                return False
+    rng = re.compile(r"\d\s?[-~]\s?\d")
+    if bool(rng.search(lc)) != bool(rng.search(light(en).replace("}-{", "1-1"))):
+        return False
+    return True
+
+
 def popup_ok(c, en: str, r: float) -> bool:
     """경기 중 느낌표 알림(OV6): 'STIFF ARM!'·'FIRST DOWN!'·'RUSHING TOUCHDOWN!'은 굵게 기운 글꼴이라 OCR이 낱말 하나를
     통째로 망가뜨림('ST FF ARM!', 'IRSTDOWN!', 'RIJ HING OUCHDOWN!'). 낱말 3개 이하 항목은 짝 없는 낱말을 0개만 허용해서 놓쳤음.
@@ -902,7 +973,8 @@ class Matcher:
                 if sm.real_quick_ratio() < th or sm.quick_ratio() < th:
                     continue
                 r = sm.ratio()
-                if r >= th and (r >= 0.95 or token_overlap_ok(c.text, e.en) or popup_ok(c, e.en, r)) \
+                if r >= th and (((r >= 0.95 or token_overlap_ok(c.text, e.en)) and proper_ok(c.text, e.en, r))
+                                or popup_ok(c, e.en, r)) \
                         and degree_ok(c.text, e.en) and negation_ok(c.text, e.en):
                     out.append((e, r, e.ko))
         # 2) 틀
@@ -917,7 +989,9 @@ class Matcher:
             if e.skel and "[정확]" not in e.note:   # 비고에 [정확]: 정규식이 맞을 때만(숫자만 퍼지 비교 안 함, OV2)
                 nums = re.findall(r"\d[\d,]*", lt)
                 nslots = [x for x in e.slots if is_num_slot(x)]
-                if len(nums) < len(nslots):
+                # OVSET: 숫자 덩어리 수가 틀의 숫자 칸(+틀 글자 속 숫자)과 정확히 같아야 함(전: 적지만 않으면 됨 →
+                # 'Rush for 1-5 Yards 5+ Times'가 'Rush {n}+ Yards {n2} Times'에 붙음). 범위·고유명사는 비율 계산 뒤 proper_ok로 검사.
+                if len(nums) != len(nslots) + len(re.findall(r"\d+", SLOT_RE.sub(" ", e.en))):
                     continue
                 # OV10: 틀의 쌍점·빗금이 OCR 글자에도 있어야 함(퍼지 비교 키는 문장 부호를 버리므로 따로 셈)
                 pc, ps = e.punct; oc, os_ = ocr_punct(lt)
@@ -932,7 +1006,7 @@ class Matcher:
                 if sm.real_quick_ratio() < th2 or sm.quick_ratio() < th2:    # OV14: 상한값이라 결과 같음(빠른 거르기)
                     continue
                 r = sm.ratio()
-                if r >= th2:
+                if r >= th2 and proper_ok(lt, e.en, r, nums=False):     # OVSET: 고유명사·대문자 낱말·범위 검사
                     vals = self._aligned_nums(cs, e, sm, nums)
                     if vals is None:
                         continue
