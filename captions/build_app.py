@@ -10,7 +10,7 @@ The caption tables are made from EA's game audio/transcripts and are NOT part of
 Output tree (what the installer copies to <install>\\), inside the zip under "MaddenKR\\":
     captions\\MaddenKR_Captions.exe  _internal\\  data\\ (tables)   NOTICE_captions.txt  licenses\\
     helper\\MaddenKR_Helper.exe      _internal\\
-Work files go to build_work\\ and dist\\ (deletable).
+The version number comes from app_version.py.  Work files go to build_work\\ and dist\\ (deletable).
 """
 import argparse
 import os
@@ -20,11 +20,15 @@ import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import app_version  # noqa: E402
+
 WORK = os.path.join(HERE, 'build_work')
 OUT = os.path.join(HERE, 'dist', 'MaddenKR')
 ZIP = os.path.join(HERE, 'dist', 'captions_app.zip')
 NOTICE = os.path.join(HERE, '..', 'installer', 'release_files', 'NOTICE_captions.txt')
-LICENSES = os.path.join(HERE, '..', 'installer', 'release_files', 'licenses')      # LGPL-3.0 / GPL-3.0 full text
+LICENSES = os.path.join(HERE, '..', 'installer', 'release_files', 'licenses')
+LICENSE_FILES = ('GPL-3.0.txt', 'LGPL-3.0.txt', 'Apache-2.0.txt', 'PortAudio.txt', 'PyInstaller.txt', 'Expat.txt')     # full texts
 
 
 def pyi(spec):
@@ -39,6 +43,7 @@ def main():
     data = os.path.abspath(a.data)
     if not os.path.isdir(os.path.join(data, 'ko')):
         raise SystemExit('%s\\ko 폴더(한글 자막 표)가 없습니다' % data)
+    app_version.write_version_files(HERE, WORK)
     shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(OUT)
     pyi('captions.spec')
@@ -54,7 +59,7 @@ def main():
         shutil.copyfile(os.path.join(HERE, 'data', 'caption_display.default.json'), dflt)
     shutil.copyfile(NOTICE, os.path.join(OUT, 'captions', 'NOTICE_captions.txt'))
     shutil.copytree(os.path.join(HERE, 'licenses'), os.path.join(OUT, 'captions', 'licenses'))
-    for fn in os.listdir(LICENSES):
+    for fn in LICENSE_FILES:
         shutil.copyfile(os.path.join(LICENSES, fn), os.path.join(OUT, 'captions', 'licenses', fn))
     with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as z:
         for root, dirs, files in os.walk(OUT):
@@ -63,7 +68,7 @@ def main():
                 p = os.path.join(root, fn)
                 z.write(p, 'MaddenKR/' + os.path.relpath(p, OUT).replace(os.sep, '/'))
     tot = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)
-    print('built', OUT, '%.1f MB' % (tot / 1e6), '->', ZIP)
+    print('built', OUT, '%.1f MB' % (tot / 1e6), '->', ZIP, 'version', app_version.VERSION)
 
 
 if __name__ == '__main__':

@@ -1,7 +1,7 @@
 """Where the speech pauses inside a clip (CAP8, 2026-12-17): clip_id -> voiced span + pauses, from the ORIGINAL English
 audio.  Used by the line-by-line caption reveal (capstyle.schedule_reveal) to put the second caption line at the moment
 that part is spoken instead of at a character-proportional guess (the PA announcer drags words, so proportional time
-is far off).  Built offline (tools/captions/pause_tools) into tools/captions/pauses.tsv:
+is far off).  Built offline (a development tool) into pauses.tsv:
     clip_id <TAB> voice0 <TAB> voice1 <TAB> pauses
     pa/primarybank/x/v00    0.06    10.55    0.91:0.26,3.88:0.25,4.86:0.21,8.62:0.33
 Times are seconds from the start of the clip audio; pauses = "centre:length" (>= 0.15 s of quiet inside the voiced

@@ -57,7 +57,8 @@ def _write_pass(game_dir, rows, states, want, journal, progress, cancel, mode):
             p = _p(game_dir, cas)
             with open(p, 'rb') as f:
                 f.seek(off)
-                journal.record(p, off, f.read(ln))
+                b = f.read(ln)
+                journal.record(p, off, b, after=bytes(a ^ c for a, c in zip(b, bytes.fromhex(x))), redo=mode == 'revert')
         journal.flush()
         for cas, off, ln, pre, post, x in batch:
             p = _p(game_dir, cas)

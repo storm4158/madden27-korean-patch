@@ -49,7 +49,7 @@ DEFAULT_STYLE = {
     'min_visible_s': 0.7,       # ... but never cuts a caption that has been on screen for less than this
     'queue_max_wait_s': 1.5,    # a queued caption older than this is skipped when a newer one waits behind it
     'protect_cap_s': 1.0,       # the last chunk of a caption is protected from replacement for min(its minimum, this)
-    # --- speaker colours (CAP5, 2026-12-17): commentary chunks coloured by who speaks (tools/captions/speaker.tsv)
+    # --- speaker colours (CAP5, 2026-12-17): commentary chunks coloured by who speaks (speaker.tsv)
     'speaker_colors': True,     # false = every commentary chunk in text_color
     'caster_color': '#FFFFFF',  # play-by-play caster (Brandon Gaudin / Kate Scott)
     'analyst_color': '#7FD6FF', # analyst (Charles Davis / Brock Huard)
@@ -58,7 +58,7 @@ DEFAULT_STYLE = {
     # when that part is spoken (box and line positions stay fixed for the final two lines).  false = whole chunk at once
     'line_reveal': True,
     'line_reveal_min_s': 3.0,   # a chunk whose speech takes less than this is shown whole, at once
-    'pause_snap_s': 0.5,        # the second line snaps to a speech pause (tools/captions/pauses.tsv) at most this far
+    'pause_snap_s': 0.5,        # the second line snaps to a speech pause (pauses.tsv) at most this far
                                 # from its (speech-aware) proportional time; no pause table / no pause near = no snap
     'pa_pause_snap_s': 1.0,     # same for the PA-announcer slot (it drags words, so its estimate is off by more)
     'pause_chunk_snap': False,  # chunk boundaries snap to pauses too (only used with line_reveal)

@@ -1,6 +1,6 @@
 r"""Madden NFL 27 Korean commentary captions - v0.2 distribution build (marker path only).
 
-Derived from tools/captions_wm (ID-marker path, kocap/wmdetect.py + kocap/wmengine.py): a clip whose inaudible ID marker
+Derived from the development version (ID-marker path, kocap/wmdetect.py + kocap/wmengine.py): a clip whose inaudible ID marker
 decodes is captioned ~0.13 s after its speech starts.  The acoustic matcher / index / speech recognition of the
 development version are NOT part of this build (no index folder, no --acoustic).
 
@@ -30,6 +30,9 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 os.environ.setdefault('OMP_NUM_THREADS', '1')
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
+if not getattr(sys, 'frozen', False):       # source run: app_version.py is next to src\\ (the build bundles it)
+    sys.path.insert(1, os.path.dirname(ROOT))
+from app_version import VERSION  # noqa: E402
 
 
 def _fix_std_streams():
@@ -103,7 +106,7 @@ def main():
     logging.basicConfig(filename=o.log or os.path.join(paths.log_dir(), 'captions.log'), level=logging.INFO,
                         encoding='utf-8', format='%(asctime)s %(message)s')
     sys.excepthook = lambda t, v, tb: logging.getLogger('kocap').error('uncaught', exc_info=(t, v, tb))
-    logging.info('MaddenKR captions start: app %s, data %s, user %s, fonts %s', paths.app_dir(), paths.data_dir(),
+    logging.info('MaddenKR captions %s start: app %s, data %s, user %s, fonts %s', VERSION, paths.app_dir(), paths.data_dir(),
                  paths.user_dir(), paths.font_dir())
     mutex = None
     if not (o.replay or o.test_caption or o.list_devices or o.offscreen):
@@ -113,7 +116,7 @@ def main():
             logging.info('another caption program is already running; exiting')
             return 0
     paths.seed_display_config()
-    from kocap.capture import loopback_devices, pick_device, LoopbackCapture, FileReplay
+    from kocap.capture import loopback_devices, LoopbackCapture, FileReplay
     if o.list_devices:
         devs, default = loopback_devices()
         for d in devs:
@@ -207,23 +210,9 @@ def main():
     if o.replay:
         src = FileReplay(o.replay, engine.queue, speed=o.replay_speed, block_s=o.block_ms / 1000)
     else:
-        try:
-            dev = pick_device(o.device or None)
-        except Exception as exc:  # noqa: BLE001  (no playback device / WASAPI problem)
-            logging.exception('no loopback device')
-            app_msg = QtWidgets.QSystemTrayIcon(app_icon)
-            app_msg.show()
-            app_msg.showMessage('매든 한글 자막', f'소리 출력 장치를 찾지 못했습니다. ({exc})', QtWidgets.QSystemTrayIcon.MessageIcon.Warning, 8000)
-            QtCore.QTimer.singleShot(8000, app.quit)
-            app.exec()
-            return 2
-        logging.info('loopback device: %s', dev['name'])
-        cap_errors = []
-
-        def _cap_error(m):
-            logging.error(m)
-            cap_errors.append(m)
-        src = LoopbackCapture(dev, engine.queue, record_path=o.record, block_s=o.block_ms / 1000, on_error=_cap_error)
+        # the capture opens the device itself, follows the Windows default device and comes back after a device loss;
+        # without any device it waits (2026-12-23)
+        src = LoopbackCapture(o.device or None, engine.queue, record_path=o.record, block_s=o.block_ms / 1000)
     import time as _time
     # CAP3: hand the interpreter lock over every 2 ms (default 5 ms) so the capture / marker threads never wait long
     # behind a matcher step; capture loss and acoustic lag are reported in the 10 s status line
@@ -305,16 +294,36 @@ def main():
             QtCore.QTimer.singleShot(1500, lambda: tray.showMessage(
                 '매든 한글 패치', o.notice, QtWidgets.QSystemTrayIcon.MessageIcon.Warning, 10000))
     if not o.replay and not o.offscreen:
-        shown = []
+        # tell the user when captions cannot come (and when they can again): engine.state() is what is really going on
+        TROUBLE = {
+            'no_device': (5, '소리 장치를 쓸 수 없어 자막을 멈췄습니다. 장치가 다시 연결되면 저절로 이어집니다.'),
+            'reopening': (15, '소리 장치를 다시 여는 중입니다. 열리면 자막이 저절로 이어집니다.'),
+            'error': (0, '자막 처리에 오류가 되풀이되고 있습니다. 계속 다시 시도합니다. 자세한 내용은 기록 폴더의 captions.log에 있습니다.'),
+            'rate': (0, '지금 소리 장치에서는 자막 표식을 읽을 수 없습니다. Windows 소리 설정에서 48000 Hz로 바꿔 주세요.')}
+        poll = {'code': 'ok', 'since': _time.monotonic(), 'told': ''}
 
-        def poll_errors():
-            if cap_errors and not shown:
-                shown.append(1)
+        def poll_state():
+            code, text = engine.state()
+            now = _time.monotonic()
+            if code != poll['code']:
+                poll.update(code=code, since=now)
+            if tray is not None:
+                tray.setToolTip(f'Madden NFL 27 한글 패치 - 중계 자막\n{text}')
+            if code in TROUBLE:
+                wait, msg = TROUBLE[code]
+                if poll['told'] != code and now - poll['since'] >= wait:
+                    poll['told'] = code
+                    logging.warning('told the user: %s', msg)
+                    if tray is not None:
+                        tray.showMessage('매든 한글 자막', msg, QtWidgets.QSystemTrayIcon.MessageIcon.Warning, 10000)
+            elif poll['told'] and now - poll['since'] >= 2:
+                poll['told'] = ''
+                logging.info('told the user: captions go on (%s)', text)
                 if tray is not None:
-                    tray.showMessage('매든 한글 자막', '소리를 가져오지 못했습니다. 기록 폴더의 captions.log를 확인하세요.',
-                                     QtWidgets.QSystemTrayIcon.MessageIcon.Warning, 10000)
+                    tray.showMessage('매든 한글 자막', '자막이 다시 이어집니다.',
+                                     QtWidgets.QSystemTrayIcon.MessageIcon.Information, 5000)
         et = QtCore.QTimer()
-        et.timeout.connect(poll_errors)
+        et.timeout.connect(poll_state)
         et.start(2000)
     if o.game_pid:
         from kocap.gamewatch import game_pids

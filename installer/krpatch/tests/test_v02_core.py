@@ -506,7 +506,7 @@ class TestRelocation(GameCase):
         # these results keep the original's first 12 bytes, so the anchor search finds them as 'post' even without
         # the state file (a result that changes the first bytes would need the state file: see the development notes)
         self.assertEqual(r2['text']['already'], 13)
-        self.assertGreater(r2['text']['scan_stats']['search'] + r2['text']['scan_stats']['delta'], 0)
+        self.assertGreater(sum(r2['text']['scan_stats'][k] for k in ('search', 'delta', 'recorded')), 0)
 
     def test_duplicates_in_same_cas_are_all_targets(self):
         w = self.g['writes'][4]
@@ -831,8 +831,8 @@ class TestJournal(unittest.TestCase):
         j = Journal(os.path.join(self.root, 'st'), self.gd)
         j.begin('t')
         orig = rfile(self.f)
-        j.record(self.f, 10, orig[10:110])
-        j.record(self.f, 1000, orig[1000:1300])
+        j.record(self.f, 10, orig[10:110], after=b'\xAA' * 100)
+        j.record(self.f, 1000, orig[1000:1300], after=b'\xBB' * 300)
         j.sync()
         with open(self.f, 'r+b') as f:
             f.seek(10)
@@ -853,7 +853,7 @@ class TestJournal(unittest.TestCase):
         j = Journal(st, self.gd)
         j.begin('t')
         orig = rfile(self.f)
-        j.record(self.f, 0, orig[:50])
+        j.record(self.f, 0, orig[:50], after=b'\0' * 50)
         j.abort_close()
         with open(os.path.join(st, 'journal.bin'), 'ab') as f:
             f.write(b'R\x10\x00\x00\x00{"p":')                 # torn record

@@ -1,4 +1,4 @@
-"""Caption engine with the ID-marker (watermark) path, 2026-12-16 (test copy tools/captions_wm).
+"""Caption engine with the ID-marker (watermark) path, 2026-12-16.
 
 Queue items: (t_monotonic, x16k, (rate, mono_hi)) from capture.LoopbackCapture / FileReplay (this copy).
 CAP3 (2026-12-16, real game 22:03: acoustic path ~52 s behind, 1-corrected reads waited 58 s, ~9 s of capture lost):
@@ -44,6 +44,19 @@ within that time still discards it (near-exact rule), a clean decode of the same
 captions.log history 12-16..12-18 (shown banks): all 8 acoustic-confirmed lines kept, the 12-17 21:46 false
 "tresume_game_intro" read (tv crew 570 s earlier, broadcast crew playing) blocked, 17 of 18 reads the matcher could not
 confirm now shown (post-play PA lines, crew lines in context), 1 dropped (tv read during a broadcast game).
+2026-12-23 (marker-only mode)
+  near-exact rule: a 1-corrected read within 1.5 s of an exact read of another ID is now captioned after all when it was
+  decoded on >= near1_hits (2) hops with a confidence >= near1_conf (3.5 dB), no exact read of another ID is within
+  near1_gap_s (0.125 s), its bank is a booth crew or the PA, and the context rule above passes.  Tests with markers whose
+  IDs are known (two / three marked recordings laid over each other, 14 mixes): 716 such reads, 574 right / 142 wrong;
+  the rule passes 228 right / 0 wrong.  --wm-params '{"near1": false}' = old behaviour.  Held / dropped lines are logged
+  with their hits and confidence.
+  breaks: (0, reason) instead of (rate, block) = the capture was interrupted (device change / loss).  The detector starts
+  afresh, waiting 1-corrected reads are dropped, and the stream clock jumps by the real gap (>= 2 s), so nothing before
+  the break can match anything after it.  A caption on the screen stays until its planned end (its timing comes from the
+  clip length; the game goes on speaking while the device is re-opened).
+  errors in the marker thread: new detector and on; repeated errors within fail_window_s wait 0.5 s .. 30 s in between.
+  blocks may be [n, 2] (5.1 / 7.1 devices, capture.downmix): one detector per column, results merged by ID.
 Overlap rules (one caption per spoken line)
   marker -> acoustic: the marker caption's whole span (full clip length) goes into matcher.spans, so the acoustic and
                       text paths do not caption that region again (also no provisional prefix captions there)
@@ -94,6 +107,12 @@ class WmParams:
         self.wm1_hold_s = 0.4        # a passing read is captioned this long after its marker (near-exact check)
         self.wm1_min_db = -55.0      # ... and the audio over its first wm1_level_s at least this loud (dBFS)
         self.wm1_level_s = 0.12
+        # 2026-12-23: 1-corrected reads next to an exact read of another ID (see the module doc)
+        self.near1 = True
+        self.near1_hits = 2
+        self.near1_conf = 3.5
+        self.near1_gap_s = 0.125
+        self.fail_window_s = 120.0   # marker-thread errors within this time count as repeated
         self.crew_groups = ('tv', 'broadcast', 'mg', 'combine', 'host', 'draft', 'studio')
         for k, v in kw.items():
             if not hasattr(self, k):
@@ -104,7 +123,7 @@ class WmParams:
 def _dur(x16, hi):
     if x16 is not None:
         return len(x16) / 16000.0
-    return len(hi[1]) / float(hi[0]) if hi is not None else 0.0
+    return len(hi[1]) / float(hi[0]) if hi is not None and hi[0] else 0.0
 
 
 class _SplitQueue:
@@ -125,11 +144,15 @@ class _SplitQueue:
                 self.wmq.put_nowait((item[0], hi[0], hi[1]))
             except queue.Full:
                 self.wm_drops += 1
+                if not hi[0]:                    # a break must not get lost: the marker thread checks this flag
+                    self.engine._break_due = str(hi[1])
         return (item[0], item[1], hi if item[1] is None else None)
 
     def _put(self, item, fn):
         t, x16, hi = self._hi(item)
         if self.engine.matcher is None:        # A9 marker-only: the engine thread takes no audio
+            return
+        if hi is not None and not hi[0]:       # break (capture re-opened): only the marker path needs it
             return
         try:
             fn((t, x16, hi, self.engine._lost16_s))     # 4th field: audio lost just before this block
@@ -179,8 +202,17 @@ class WmCaptionEngine(CaptionEngine):
         self.wmt = WmTable(wm_ids) if wm_ids else None
         self.durations = durations
         self.on_wm = on_wm                       # raw detections (tests / logging)
-        self.det = None
+        self.det = None                          # detector of the (first) signal; None = make a new one
+        self.dets = []                           # one per signal (2 on devices with more than two channels)
         self.det_rate = None
+        self.det_t0 = 0.0                        # stream time at which the current detectors started
+        self.wm_state = 'ok'                     # 'ok' / 'error' (marker thread keeps failing) / 'rate' (< 40 kHz)
+        self.breaks = 0
+        self._break_due = None
+        self._gap_from = None                    # (time of the last block before a break,) until audio comes again
+        self._fails = collections.deque(maxlen=32)   # times of recent marker-thread errors
+        self.wm_fail_total = 0
+        self._ok_since = None
         self.hi_s = 0.0                          # hi-rate stream time pushed to the detector
         self.wm_cpu = 0.0
         self.pending = []                        # 1-corrected decodes waiting for acoustic agreement
@@ -204,7 +236,8 @@ class WmCaptionEngine(CaptionEngine):
         self._live = False                       # run() (threads, real time) vs offline feed()
         self.wm_stats['wall_expired1'] = 0
         # A9: context rule state (marker thread, under _lk)
-        self.wm_stats.update(rule1_pass=0, rule1_fail=0)
+        self.wm_stats.update(rule1_pass=0, rule1_fail=0, near1_pass=0)
+        self.near = []                           # 1-corrected reads next to an exact read of another ID, held
         self._lvl = collections.deque(maxlen=3000)   # (t0, t1, mean power) of recent hi-rate blocks (stream s)
         self._crew = None                        # (group, start_s) of the newest clean booth-crew caption
         self._bank_t = {}                        # group -> start_s of its newest clean caption
@@ -323,6 +356,38 @@ class WmCaptionEngine(CaptionEngine):
                 log.info('wm %s id=%d at %.2f: 1 corrected, no clean read and %s -> ignored', p['clip_id'],
                          p['wm_id'], p['marker_s'], p['reason'])
 
+    # ------------------------------------------------------------ 2026-12-23: reads next to an exact read
+    def _near_drop(self, q, why):
+        self.wm_stats['near_exact'] += 1
+        log.info('wm %s id=%d at %.2f (1 corrected, hits %d, conf %.1fdB) dropped: exact decode of another id within '
+                 '%.1f s%s', q['clip_id'], q['wm_id'], q['marker_s'], q['hits'], q['conf_db'], self.wp.near_exact_s, why)
+
+    def _near_hold(self, p):
+        """Keep a read that the near-exact rule stops, until its hold time: more hits of it may follow."""
+        p['commit_at'] = p['marker_s'] + self.wp.wm1_hold_s
+        self.near.append(p)
+
+    def _check_near_locked(self):
+        wp, now = self.wp, self.hi_s
+        for q in [q for q in self.near if now >= q['commit_at']]:
+            self.near.remove(q)
+            g = self._group(q['clip_id'])
+            gap = min([abs(s - q['marker_s']) for w, s in self.exact if w != q['wm_id']], default=9.9)
+            if not wp.near1 or (g not in wp.crew_groups and g != 'pa'):
+                self._near_drop(q, '')
+            elif q['hits'] < wp.near1_hits or q['conf_db'] < wp.near1_conf or gap <= wp.near1_gap_s:
+                self._near_drop(q, f' (nearest {gap:.2f} s)')
+            else:
+                ok, why = self._wm1_context(q['clip_id'], q['marker_s'])
+                if not ok:
+                    self._near_drop(q, f' and {why}')
+                    continue
+                self.wm_stats['near1_pass'] += 1
+                log.info('wm %s id=%d at %.2f: 1 corrected next to an exact read (%.2f s), confirmed by %d hits, '
+                         'conf %.1fdB and context (%s)', q['clip_id'], q['wm_id'], q['marker_s'], gap, q['hits'],
+                         q['conf_db'], why)
+                self._commit(q, now, 'near-repeat')
+
     # ------------------------------------------------------------ detections
     def _on_detection(self, d):
         with self._lk:
@@ -331,17 +396,44 @@ class WmCaptionEngine(CaptionEngine):
     def _near_exact(self, wm_id, t):
         return any(w != wm_id and abs(s - t) <= self.wp.near_exact_s for w, s in self.exact)
 
+    def _make_read(self, d, ent):
+        clip_id, fv_ms, nfr = ent
+        clip = self.index.id_of.get(clip_id) if hasattr(self.index, 'id_of') else None
+        st = d.start_s - max(0.0, fv_ms) / 1000.0
+        dur = self._duration(clip_id, nfr, clip)
+        return {'wm_id': d.wm_id, 'clip_id': clip_id, 'clip': clip, 'marker_s': d.start_s, 'start_s': st,
+                'end_s': st + dur, 'dur': dur, 'n_corr': d.n_corrected, 'conf_db': d.conf_db, 'det_at': d.at_s,
+                'hits': d.hits}
+
     def _on_detection_locked(self, d):
+        if d.repeat:                             # one more hit of a 1-corrected read: only its evidence grows
+            for p in self.near + self.pending:
+                if p['wm_id'] == d.wm_id and abs(p['marker_s'] - d.start_s) < 1.5:
+                    p['hits'], p['conf_db'] = max(p.get('hits', 1), d.hits), max(p['conf_db'], d.conf_db)
+            return
         self.wm_stats['decodes'] += 1
         if d.n_corrected == 0:
             self.exact.append((d.wm_id, d.start_s))
             for p in [q for q in self.pending if q['wm_id'] != d.wm_id
                       and abs(q['marker_s'] - d.start_s) <= self.wp.near_exact_s]:
                 self.pending.remove(p)            # a 1-corrected read next to a real marker: probably a wrong ID
+                if self.matcher is None:          # (decided at its hold time, see _check_near_locked)
+                    self._near_hold(p)
+                    continue
                 self.wm_done.append((p['wm_id'], p['marker_s']))
                 self.wm_stats['near_exact'] += 1
                 log.info('wm %s id=%d at %.2f (1 corrected, pending) dropped: exact decode id=%d at %.2f',
                          p['clip_id'], p['wm_id'], p['marker_s'], d.wm_id, d.start_s)
+        elif self._near_exact(d.wm_id, d.start_s) and self.matcher is None:
+            ent = self._lookup(d.wm_id)
+            if ent is None or any(w == d.wm_id and abs(s - d.start_s) < 1.5 for w, s in
+                                  self.wm_done + [(q['wm_id'], q['marker_s']) for q in self.near]):
+                self.wm_stats['near_exact'] += 1
+                log.info('wm id=%d at %.2f (1 corrected) dropped: exact decode of another id within %.1f s', d.wm_id,
+                         d.start_s, self.wp.near_exact_s)
+                return
+            self._near_hold(self._make_read(d, ent))
+            return
         elif self._near_exact(d.wm_id, d.start_s):
             self.wm_stats['near_exact'] += 1
             log.info('wm id=%d at %.2f (1 corrected) dropped: exact decode of another id within %.1f s', d.wm_id,
@@ -355,6 +447,7 @@ class WmCaptionEngine(CaptionEngine):
             log.info('wm decode id=%d at %.2f ncorr=%d conf=%.1fdB: not in table', d.wm_id, d.start_s,
                      d.n_corrected, d.conf_db)
             return
+        self.near = [q for q in self.near if q['wm_id'] != d.wm_id or abs(q['marker_s'] - d.start_s) >= 1.5]
         if any(w == d.wm_id and abs(s - d.start_s) < 1.5 for w, s in self.wm_done):
             if not d.upgrade:
                 self.wm_stats['dup'] += 1
@@ -370,12 +463,8 @@ class WmCaptionEngine(CaptionEngine):
             self.wm_stats['shifted'] = self.wm_stats.get('shifted', 0) + 1     # misaligned read of another marker
             log.info('wm id=%d at %.2f (1 corrected) overlaps another marker -> ignored', d.wm_id, d.start_s)
             return
-        clip_id, fv_ms, nfr = ent
-        clip = self.index.id_of.get(clip_id) if hasattr(self.index, 'id_of') else None
-        st = d.start_s - max(0.0, fv_ms) / 1000.0
-        dur = self._duration(clip_id, nfr, clip)
-        p = {'wm_id': d.wm_id, 'clip_id': clip_id, 'clip': clip, 'marker_s': d.start_s, 'start_s': st,
-             'end_s': st + dur, 'dur': dur, 'n_corr': d.n_corrected, 'conf_db': d.conf_db, 'det_at': d.at_s}
+        p = self._make_read(d, ent)
+        clip_id, clip, st, dur = p['clip_id'], p['clip'], p['start_s'], p['dur']
         ac = self._ac_same_line(st, st + dur, clip_id)
         if ac is not None:
             self.wm_stats['suppressed'] += 1
@@ -532,31 +621,75 @@ class WmCaptionEngine(CaptionEngine):
             except Exception:  # noqa: BLE001
                 log.exception('caption callback failed for %s (marker path stays on)', cid)
 
+    def _on_break(self, why, t=None):
+        """The audio was interrupted (device change / loss, detector error): start afresh, see the module doc."""
+        with self._lk:
+            for p in self.pending + self.near:
+                log.info('wm %s id=%d at %.2f: 1 corrected, dropped (break: %s)', p['clip_id'], p['wm_id'],
+                         p['marker_s'], why)
+            self.pending, self.near = [], []
+            self.exact.clear()
+            self._lvl.clear()
+            self.det, self.dets, self.det_rate = None, [], None
+            if self._gap_from is None and self.hi_s > 0:
+                self._gap_from = (self._hi_block_t,)
+            self.breaks += 1
+        log.info('marker detector restarted: %s', why)
+
     def push_hi(self, rate, x, t=None):
+        if not rate:                             # break from the capture: x = reason
+            self._on_break(str(x), t)
+            return
         if not self.wp.enabled or x is None or not len(x):
             return
+        if self._gap_from is not None and self.matcher is not None:
+            self._gap_from = None                # (acoustic path: both clocks just leave the gap out)
+        if self._gap_from is not None:           # first audio after a break: move the stream clock on by the gap
+            t_old = self._gap_from[0]
+            self._gap_from = None
+            self.hi_s += max(2.0, t - t_old) if t is not None and t_old is not None else 2.0
         self._hi_block_t = t
-        if self.det is None or rate != self.det_rate:
+        n_sig = x.shape[1] if x.ndim > 1 else 1
+        if self.det is None or rate != self.det_rate or n_sig != len(self.dets):
+            if rate == self.det_rate and self.wm_state == 'rate':
+                return                           # known to be too low; a device with another rate brings a new try
+            if self.det is not None:
+                self._on_break('audio format changed', t)
+                self._gap_from = None
+                self.hi_s += 2.0
+            self.det_rate = rate
             try:
-                self.det = WmDetector(rate, dom=self.wp.dom)
-                self.det_rate = rate
-                log.info('wm detector on %d Hz audio', rate)
+                self.dets = [WmDetector(rate, dom=self.wp.dom) for _ in range(n_sig)]
             except ValueError as exc:
-                log.warning('wm detector off: %s', exc)
-                self.wp.enabled = False
+                log.warning('wm detector off for this device: %s', exc)
+                self.wm_state = 'rate'
                 return
+            self.det, self.det_t0 = self.dets[0], self.hi_s
+            if self.wm_state == 'rate':
+                self.wm_state = 'ok'
+            log.info('wm detector on %d Hz audio%s', rate, f' ({n_sig} signals)' if n_sig > 1 else '')
         t0 = time.thread_time()
         self._blk_end = self.hi_s + len(x) / rate      # a caption is out when this block is processed
         if self.matcher is None:                 # A9: block power for the level check of 1-corrected reads
             x32 = np.asarray(x, np.float32)
-            self._lvl.append((self.hi_s, self._blk_end, float(np.dot(x32, x32)) / len(x32)))
-        for d in self.det.push(x):
+            pw = float(np.dot(x32, x32)) / len(x32) if n_sig == 1 else float((x32 * x32).mean(axis=0).max())
+            self._lvl.append((self.hi_s, self._blk_end, pw))
+        if n_sig == 1:
+            found = self.det.push(x)
+        else:                                    # both signals of a 5.1 / 7.1 device; exact reads first
+            found = sorted((d for c, det in enumerate(self.dets) for d in det.push(x[:, c])),
+                           key=lambda d: d.n_corrected)
+        for d in found:
+            if self.det_t0:
+                d.start_s += self.det_t0
+                d.at_s += self.det_t0
             self._on_detection(d)
         if self.matcher is None:
             self.hi_s += len(x) / rate
-            if self.pending:
+            if self.pending or self.near:
                 with self._lk:
                     self._check_pending_marker_locked()
+                    self._check_near_locked()
             self.wm_cpu += time.thread_time() - t0
             return
         if self.pending and self._live:
@@ -585,6 +718,8 @@ class WmCaptionEngine(CaptionEngine):
         if hi is None:
             return np.empty(0, np.float32)
         rate, x = hi
+        if x.ndim > 1:
+            x = x.mean(axis=1, dtype=np.float32)
         if self._rs16 is None or self._rs16.rate != int(rate):
             from .features import StreamResampler
             self._rs16 = StreamResampler(rate)
@@ -628,11 +763,51 @@ class WmCaptionEngine(CaptionEngine):
             except queue.Empty:
                 continue
             try:
+                if self._break_due is not None:
+                    why, self._break_due = self._break_due, None
+                    self._on_break(why, t)
                 self.push_hi(rate, x, t)
-            except Exception:  # noqa: BLE001  (never take the acoustic captions down with it)
-                log.exception('wm detector failed; marker path off')
-                self.wp.enabled = False
-                return
+                if self._fails:
+                    self._marker_ok()
+            except Exception:  # noqa: BLE001  (never take the captions down with it)
+                self._marker_failed()
+
+    def _marker_ok(self):
+        """Marker thread, after an error: back to normal once 5 s of audio went through again."""
+        now = time.monotonic()
+        if self._ok_since is None:
+            self._ok_since = now
+        elif self.wm_state == 'error' and now - self._ok_since >= 5.0:
+            self.wm_state = 'ok'
+            log.info('marker path works again')
+        if now - self._fails[-1] > self.wp.fail_window_s:
+            self._fails.clear()
+
+    def _marker_failed(self):
+        """Marker thread: an exception while decoding.  New detector and go on; repeated errors wait longer."""
+        now = time.monotonic()
+        while self._fails and now - self._fails[0] > self.wp.fail_window_s:
+            self._fails.popleft()
+        self._fails.append(now)
+        self._ok_since = None
+        self.wm_fail_total += 1
+        n = len(self._fails)
+        wait = 0.0 if n == 1 else min(30.0, 0.5 * 2 ** (n - 2))
+        log.error('wm detector failed (%d in %.0f s); new detector%s', n, self.wp.fail_window_s,
+                  f' after {wait:.1f} s' if wait else '', exc_info=n <= 3)
+        if n >= 3:
+            self.wm_state = 'error'
+        try:
+            self._on_break('error in the marker path')
+        except Exception:  # noqa: BLE001
+            log.exception('marker path reset failed')
+        if wait:
+            self.stop_event.wait(wait)
+            try:                                 # what piled up meanwhile is too old to caption
+                while True:
+                    self.wm_q.get_nowait()
+            except queue.Empty:
+                pass
 
     def _process(self, items):
         """Engine thread (CAP3): drop the backlog if the acoustic path is more than skip_lag_s behind, then match the
@@ -664,13 +839,48 @@ class WmCaptionEngine(CaptionEngine):
         self.ac_lag_s = time.monotonic() - items[-1][0]
         self.ac_lag_max_s = max(self.ac_lag_max_s, self.ac_lag_s)
 
+    def state(self):
+        """-> (code, Korean text) of what is really going on (status line, tray)."""
+        cap, now = self.capture, time.monotonic()
+        cs = getattr(cap, 'state', None)
+        if cs == 'no_device':
+            return 'no_device', '소리 장치 없음, 기다리는 중'
+        if cs in ('starting', 'reopening'):
+            return 'reopening', '소리 장치 여는 중'
+        if cs == 'stopped' and not self.stop_event.is_set():
+            return 'no_device', '소리 읽기 멈춤'
+        if cs == 'listening' and now - getattr(cap, 'beat', now) > 5:
+            return 'no_device', '소리 읽기 응답 없음'
+        if self.wm_state == 'error':
+            return 'error', '표식 처리 오류, 다시 시도 중'
+        if self.wm_state == 'rate':
+            return 'rate', f'이 소리 장치({self.det_rate} Hz)는 표식을 못 읽음'
+        if cs == 'listening' and (self._hi_block_t is None or now - self._hi_block_t > 5):
+            return 'silent', '듣는 중, 나오는 소리 없음'
+        return 'ok', '듣는 중'
+
     def _run_marker_only(self):
+        while not self.stop_event.is_set():      # a failed table reload etc. must not end the housekeeping
+            try:
+                return self._marker_only_loop()
+            except Exception:  # noqa: BLE001
+                log.exception('housekeeping failed; going on')
+                self.stop_event.wait(5)
+
+    def _start_wm_thread(self):
+        self._wm_thread = threading.Thread(target=self._wm_loop, daemon=True, name='wm-detector')
+        self._wm_thread.start()
+
+    def _marker_only_loop(self):
         """A9: engine thread without the acoustic path - table reloads and the 10 s status line only (the marker
         thread does all the caption work)."""
         last_report = time.monotonic()
         rep_p = time.process_time()
         while not self.stop_event.wait(0.5):
             now = time.monotonic()
+            if self._wm_thread is not None and not self._wm_thread.is_alive():
+                log.error('marker thread ended; starting a new one')
+                self._start_wm_thread()
             if now - self._ko_check > 5:
                 self._ko_check = now
                 if self.ko.reload():
@@ -686,12 +896,15 @@ class WmCaptionEngine(CaptionEngine):
                 n = self.status_numbers()
                 crew = f'{self._crew[0]} {self.hi_s - self._crew[1]:.0f}초 전' if self._crew else '-'
                 self.on_status(
-                    f'듣는 중 (표식만, 소리 비교 꺼짐) · 지난 10초 CPU 프로세스 {pcpu * 100:.0f}% (한 코어 기준)'
+                    f'{self.state()[1]} (표식만, 소리 비교 꺼짐) · 지난 10초 CPU 프로세스 {pcpu * 100:.0f}% (한 코어 기준)'
                     f' · 표식 CPU {wcpu * 100:.1f}% · 표식 자막 {st["committed0"] + st["committed1"]}'
                     f' (해독 {st["decodes"]}, 표에 없음 {st["unknown"]}, 1비트 보정 문맥 통과 {st["rule1_pass"]}'
-                    f' / 버림 {st["rule1_fail"]}, 다른 표식 옆 버림 {st["near_exact"]}) · 최근 해설진 {crew}'
+                    f' / 버림 {st["rule1_fail"]}, 다른 표식 옆 통과 {st["near1_pass"]} / 버림 {st["near_exact"]})'
+                    f' · 최근 해설진 {crew}'
                     f' · 캡처 손실 {n["cap_lost_s"]:.2f}s (넘침 {n["cap_overflows"]}회, 표식 큐 버림 {n["wm_drops"]},'
-                    f' 최대 공백 {n["cap_max_gap_s"]:.3f}s)')
+                    f' 최대 공백 {n["cap_max_gap_s"]:.3f}s)'
+                    + (f' · 장치 다시 엶 {n["cap_reopens"] - 1}회' if n["cap_reopens"] > 1 else '')
+                    + (f' · 표식 오류 {self.wm_fail_total}회' if self.wm_fail_total else ''))
 
     def status_numbers(self):
         cap = self.capture
@@ -699,7 +912,8 @@ class WmCaptionEngine(CaptionEngine):
                 'skips': self.skips, 'queue_drops': getattr(cap, 'overruns', 0),
                 'cap_overflows': getattr(cap, 'overflows', 0), 'cap_lost_s': getattr(cap, 'lost_s', 0.0),
                 'cap_max_gap_s': getattr(cap, 'max_gap_s', 0.0), 'wm_drops': self.queue.wm_drops,
-                'feeder_late_s': getattr(cap, 'late_s', None)}
+                'feeder_late_s': getattr(cap, 'late_s', None), 'cap_reopens': getattr(cap, 'reopens', 0),
+                'breaks': self.breaks, 'wm_fails': self.wm_fail_total}
 
     def run(self):
         self._live = True
@@ -708,8 +922,7 @@ class WmCaptionEngine(CaptionEngine):
         if self.asr is not None and hasattr(self.asr, 'start'):
             self.asr.start()
         if self.wp.enabled and self._wm_thread is None:
-            self._wm_thread = threading.Thread(target=self._wm_loop, daemon=True, name='wm-detector')
-            self._wm_thread.start()
+            self._start_wm_thread()
         if self.matcher is None:
             return self._run_marker_only()
         while not self.stop_event.is_set():

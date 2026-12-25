@@ -1,14 +1,48 @@
 """Result summary -> user message (design 4-5) and the support record file ("설치 기록 저장").
 
 judge(result) -> {'code', 'level', 'title', 'text'}
+    code (uninstall): complete | partial | unverified (some places are neither original nor ours)
     code: complete | base_failed | version_diff | integrity | partial | nothing | captions_only | dry_run
     level: 'ok' | 'warn' | 'error'
 save_record(path, patcher_or_none, result=None, scan=None) -> path (JSON, UTF-8)"""
 import json
 import os
+import re
 import time
 
 INTEGRITY_HINT = '스팀/에픽/EA 앱에서 게임 파일 무결성 검사(복구)'
+
+
+_USERS = re.compile(r'(?i)([a-z]:)?([\\/]+)(users|documents and settings)([\\/]+)(?!public[\\/]|default[\\/])([^\\/:*?"<>|\r\n]+)')
+
+
+def mask_text(text):
+    """no Windows account name / user folder in anything that may be shared (also the 8.3 short form and a profile that
+    does not live under \\Users)."""
+    if not isinstance(text, str) or not text:
+        return text
+    sep = r'[\\/]+'
+    for var, name in (('LOCALAPPDATA', '%LOCALAPPDATA%'), ('APPDATA', '%APPDATA%'), ('OneDrive', '%OneDrive%'),
+                      ('USERPROFILE', '%USERPROFILE%')):
+        p = (os.environ.get(var) or '').rstrip('\\/')
+        if len(p) > 3:
+            text = re.sub(sep.join(re.escape(x) for x in re.split(r'[\\/]+', p)) + r'(?=[\\/\s"\'):,]|$)', lambda m: name, text,
+                          flags=re.I)
+    text = _USERS.sub(lambda m: '%USERPROFILE%', text)
+    names = {os.environ.get('USERNAME') or '', os.path.basename((os.environ.get('USERPROFILE') or '').rstrip('\\/'))}
+    for u in sorted((u for u in names if len(u) > 2), key=len, reverse=True):
+        text = re.sub(r'(?<![0-9A-Za-z가-힣_])' + re.escape(u) + r'(?![0-9A-Za-z가-힣_])', '<사용자>', text, flags=re.I)
+    return text
+
+
+def mask_all(obj):
+    if isinstance(obj, str):
+        return mask_text(obj)
+    if isinstance(obj, dict):
+        return {(mask_text(k) if isinstance(k, str) else k): mask_all(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [mask_all(v) for v in obj]
+    return obj if isinstance(obj, (int, float, bool, type(None))) else mask_text(str(obj))
 
 
 def _n(d, *keys):
@@ -40,6 +74,9 @@ def judge(result):
         extra.append('짝이 맞지 않게 된 예전 한글 %d곳은 원본(영어)으로 되돌렸습니다(□ 방지).' % reverted)
     elif _n(t, 'stranded_to_revert') and result.get('action') == 'dry-run':
         extra.append('짝이 맞지 않게 된 예전 한글 %d곳은 설치 때 원본(영어)으로 되돌립니다.' % _n(t, 'stranded_to_revert'))
+    if _n(t, 'old_kept'):
+        extra.append('이전 판의 한글 %d곳은 새 한글로 바꾸지 못해 그대로 두었습니다(원본 백업이 없거나 새 데이터를 쓸 수 없음). '
+                     '%s 뒤 다시 설치하면 새 한글이 됩니다.' % (_n(t, 'old_kept'), INTEGRITY_HINT))
     if kept:
         extra.append('예전에 설치된 한글 %d곳은 원본 백업이 없어 되돌리지 못했습니다. 일부 글자가 □로 보일 수 있으니 %s을 하세요.'
                      % (kept, INTEGRITY_HINT))
@@ -99,6 +136,13 @@ def judge_uninstall(result):
         return dict(code='partial', level='warn', title='일부만 되돌림', text=' '.join([body] + extra))
     if extra:
         return dict(code='partial', level='warn', title='일부만 되돌림', text=' '.join(['글자는 원본으로 되돌렸습니다.'] + extra))
+    unknown = _n(t, 'unknown') + _n(c, 'unknown')
+    if unknown:
+        done = _n(t, 'restored') + _n(c, 'reverted')
+        return dict(code='unverified', level='warn', title='원본인지 확인하지 못한 곳이 있음',
+                    text='한글 패치가 쓴 곳 %d곳은 원본으로 되돌렸습니다. 하지만 %d곳은 원본도 이 패치의 결과도 아니라서 건드리지 않았습니다'
+                         '(게임 업데이트로 내용이 바뀌었거나, 0.1.0 같은 다른 패치의 흔적). %s을 하면 완전히 원본이 됩니다. '
+                         '원본 백업은 지우지 않고 남겨 두었습니다.' % (done, unknown, INTEGRITY_HINT))
     return dict(code='complete', level='ok', title='제거 완료', text='한글 패치를 제거했습니다. 게임 파일이 원본으로 돌아갔습니다.')
 
 
@@ -106,7 +150,7 @@ def save_record(path, record):
     """record: dict (Patcher.make_record()). Writes UTF-8 JSON; -> path"""
     d = os.path.dirname(os.path.abspath(path))
     os.makedirs(d, exist_ok=True)
-    rec = dict(record)
+    rec = mask_all(dict(record))
     rec.setdefault('saved', time.strftime('%Y-%m-%d %H:%M:%S'))
     tmp = path + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:

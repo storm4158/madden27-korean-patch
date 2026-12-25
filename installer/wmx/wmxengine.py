@@ -19,6 +19,7 @@ journal 약속: begin(tag), record(cas_abs_path, off, before_bytes), commit(), r
 from __future__ import annotations
 
 import bisect
+import inspect
 import os
 import sys
 import time
@@ -617,7 +618,8 @@ class _Backup:
         self.dirty = False
         if path and os.path.exists(path):
             import struct
-            data = open(path, 'rb').read()
+            with open(path, 'rb') as f:
+                data = f.read()
             if data[:5] != self.MAGIC:
                 raise ValueError('자막 표식 백업 파일 형식이 아닙니다: %s' % path)
             n = struct.unpack_from('<I', data, 5)[0]
@@ -655,6 +657,35 @@ class _Backup:
         self.dirty = False
 
 
+class JournalExplainer:
+    """옛 일지(0.2.0·0.2.1: 쓰기 전 바이트만 있음)의 한 구역에 대해 '다른 쪽' 바이트를 계산한다.
+    (cas, 위치, 쓰기 전) → None 또는 {'after', 'after_sha', 'redo'}. redo = 되돌리기 도중이었음(원본 쪽으로 마저 감)."""
+
+    def __init__(self, wmx_path):
+        self.w = w = WmxFile(wmx_path)
+        self.loc = {(w.cas_idx[i], w.off[i]): i for i in range(w.rows)}
+        self.cas = {c: k for k, c in enumerate(w.cas)}
+        self.byfp = {}
+        for i in range(w.rows):
+            for f in (w.pre(i), w.post(i)):
+                self.byfp[f] = -1 if f in self.byfp else i
+
+    def __call__(self, rel, off, before):
+        w = self.w
+        f = fp(before)
+        i = self.loc.get((self.cas.get(rel), off))
+        if i is None or f not in (w.pre(i), w.post(i)):
+            i = self.byfp.get(f, -1)              # 옮겨진 자리: 지문이 하나뿐일 때만
+        if i < 0 or w.len[i] != len(before):
+            return None
+        x = w.row_xor(w.read_chunk_raw(w.row_chunk[i]), i)
+        if f == w.pre(i):
+            return dict(after=w.make_new(before, x, i), after_sha=None, redo=False)
+        if w.is_masked(i):
+            return dict(after=None, after_sha=None, redo=True)
+        return dict(after=xor_bytes(before, x), after_sha=None, redo=True)
+
+
 def _write_pass(game_dir, w: WmxFile, sr: ScanResult, journal, progress, cancel, mode, backup_path=None):
     """mode 'apply': PRE 자리를 결과로. mode 'revert': POST 자리를 원본으로."""
     t0 = time.time()
@@ -670,6 +701,10 @@ def _write_pass(game_dir, w: WmxFile, sr: ScanResult, journal, progress, cancel,
     batch = []          # (rel, off, before, after, expect_fp)
     batch_bytes = 0
     written = []        # (rel, off, len, expect_fp)
+    try:
+        rec_after = 'after' in inspect.signature(journal.record).parameters
+    except (TypeError, ValueError):
+        rec_after = False
     journal.begin('wmx-' + mode)
     total = sum(w.len)
     done = 0
@@ -682,7 +717,10 @@ def _write_pass(game_dir, w: WmxFile, sr: ScanResult, journal, progress, cancel,
         if bk is not None:
             bk.save()       # 가린 행의 원본 백업은 그 행을 쓰기 전에 디스크에
         for rel, off, before, after, efp in batch:
-            journal.record(cas_abs(game_dir, rel), off, before)
+            if rec_after:
+                journal.record(cas_abs(game_dir, rel), off, before, after=after, redo=mode == 'revert')
+            else:
+                journal.record(cas_abs(game_dir, rel), off, before)
         if hasattr(journal, 'flush'):
             journal.flush()
         for rel, off, before, after, efp in batch:

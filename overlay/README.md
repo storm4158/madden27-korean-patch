@@ -1,4 +1,4 @@
-# 한글 오버레이 (소스, 0.2.1)
+# 한글 오버레이 (소스, 0.2.2)
 
 게임 화면의 영어 문구를 읽어서(Windows OCR) 사전에 있는 문구이면 그 위에 한글을 덮어 보여 주는 프로그램입니다. 한글패치 설치 프로그램이 선택 항목(기본 켬)으로 설치합니다.
 게임 메모리와 파일은 건드리지 않고, 인터넷으로 아무것도 보내지 않습니다.
@@ -25,13 +25,17 @@
 - 덮개는 기본 상태에서 스크린샷·녹화에 찍히지 않습니다. 녹화용 모드(Ctrl+Alt+R)를 켜면 찍힙니다(기본 꺼짐).
 - 사전(`src/server_dict.tsv`)에 있는 문구만 바꿉니다. 실행 중에 사전 파일을 바꿔 끼우면 자동으로 다시 읽습니다.
 - 처음 보는 문구는 영어로 남고, `unknown.tsv`에 글자로 기록됩니다(문구·횟수·처음/마지막으로 본 시각, 내 PC에만 저장).
-- 배포판의 기록·설정은 `%LOCALAPPDATA%\MaddenKR\overlay\`에 쌓입니다(`overlay.log`, `unknown.tsv`). 설정은 `overlay_config.json`을 직접 고치기보다 같은 폴더의 `overlay_config.user.json`에 바꿀 항목만 적으면 다시 설치해도 유지됩니다.
+- 배포판의 기록·설정은 `%LOCALAPPDATA%\MaddenKR\overlay\`에 쌓입니다(`overlay.log`, `unknown.tsv`). 설정은 `overlay_config.json`을 직접 고치기보다 `%LOCALAPPDATA%\MaddenKR\overlay\` 폴더에 `overlay_config.user.json`을 만들어 바꿀 항목만 적으면 다시 설치해도 유지됩니다.
+- 화면이 0.5초 멈춰 있으면 1픽셀 옮겨 한 번 더 읽어, 첫 읽기가 놓친 문구를 더합니다(`overlay.second_read`).
 - 단축키: Ctrl+Alt+K 켜기/끄기, Ctrl+Alt+Y 모드 전환(B 제자리에 덮기 ↔ A 목록 패널), Ctrl+Alt+T 패널, Ctrl+Alt+U 모르는 줄 기록, Ctrl+Alt+R 녹화용 모드, Ctrl+Alt+Q 끝내기. 트레이 아이콘의 오른쪽 클릭 메뉴로도 고를 수 있습니다.
 
 ## 개인 정보 관련 기본값
 | 설정 | 기본값 | 설명 |
 |---|---|---|
 | `unknown` | `unknown.tsv` | 미번역 문구 기록(켜짐). 제보에 씀 |
+| `unknown_exclude_account` | `true` | 이 PC의 Windows 계정·컴퓨터 이름이 든 줄은 기록하지 않음 |
+| `unknown_exclude_names` | `[]` | 더 빼고 싶은 이름(내 캐릭터 이름 등) |
+| `unknown_max_rows` | `8000` | 줄 수 상한. 넘으면 한 번만 나온 오래된 줄부터 정리(정리 전 파일은 `.old1`~`.old3`) |
 | `unknown_crops` | `""` (꺼짐) | 폴더 이름을 적으면 미번역 줄 주변 화면 조각 그림도 저장. 계정 이름이 찍힐 수 있어 기본 꺼짐 |
 | `overlay.trace.enabled` | `false` | 덮개 동작 진단 기록(글 내용은 안 씀). 버그 조사 때만 |
 | `record_mode` | `false` | 녹화용 모드 |
@@ -43,7 +47,8 @@
 첨부가 안 되면 zip으로 압축하거나 확장자를 `.txt`로 바꿔 올려 주세요.
 
 ## 사전 형식 (`src/server_dict.tsv`)
-탭으로 나눈 표입니다: `id`, `en`(영어), `ko`(한글), `kind`(label/sentence/template), 비고.
+탭으로 나눈 표입니다: `id`, `en`(영어), `ko`(한글), `kind`(label/sentence/template/ignore), 비고. 비고에는 맞춤 표시만 적습니다: `[대문자]`(대문자 글자에만), `[정확]`(틀이 정확히 맞을 때만), `[한줄]`(한 줄일 때만).
+`src/words_en.txt`는 영어 낱말 목록으로, 진짜 낱말끼리 글자만 닮았다고 붙지 않게 하는 데 씁니다.
 template의 `{n}`(숫자), `{name}`(이름) 같은 자리는 화면 값으로 채워집니다.
 
 ## 시험(게임 없이)

@@ -4,6 +4,8 @@ Write record fields used (KRP2): id, cas, off, len, pre, post, anchor (hex of th
 bundle (name|None), requires ([bundle names]), alias_of (write id|None).
 
 State of one location: 'pre' (tested original) / 'post' (our result) / anything else = not a target.
+A location that holds the result of an OLDER patch version whose originals are in the backup counts as 'pre' too: the
+Target then lists those old rows in .olds, and the installer puts the originals back before it writes the new result.
 A write ends with a list of TARGETS (locations that hold pre or post bytes):
     nominal   the KRP position
     recorded  a position from the previous install (state file)
@@ -11,9 +13,11 @@ A write ends with a list of TARGETS (locations that hold pre or post bytes):
     search    anchor search inside the same CAS file, every full-sha match (duplicates included)
     cross     anchor search in the other CAS files of the same folder (only when few writes are left, time-limited)
 status = 'pre' if any target is pre, 'post' if all targets are post, 'other' if there is no target."""
+import bisect
 import glob
 import hashlib
 import os
+import re
 import time
 
 HOW_RANK = {'nominal': 0, 'recorded': 1, 'delta': 2, 'search': 3, 'cross': 4}
@@ -29,10 +33,11 @@ class Cancelled(Exception):
 
 
 class Target:
-    __slots__ = ('cas', 'off', 'len', 'state', 'how')
+    __slots__ = ('cas', 'off', 'len', 'state', 'how', 'olds')
 
-    def __init__(self, cas, off, ln, state, how):
+    def __init__(self, cas, off, ln, state, how, olds=None):
         self.cas, self.off, self.len, self.state, self.how = cas, off, ln, state, how
+        self.olds = olds                  # rows of older results lying here (state 'pre' only after they are undone)
 
     def key(self):
         return (self.cas, self.off)
@@ -82,6 +87,9 @@ def anchor_bytes(w):
     return b if len(b) >= 6 else None
 
 
+_HEADER = re.compile(rb'\x70(?<=\x00[\x00-\x02][\x00-\xff]{2}[\x00-\x1f]\x70)')
+
+
 def find_anchors(path, anchors, deadline=None, max_hits=MAX_HITS, cancel=None):
     """one sequential pass over a file looking for every anchor. -> ({anchor: [positions]}, complete)"""
     anchors = [a for a in dict.fromkeys(anchors) if a]
@@ -89,6 +97,12 @@ def find_anchors(path, anchors, deadline=None, max_hits=MAX_HITS, cancel=None):
     if not anchors:
         return hits, True
     keep = max(len(a) for a in anchors) - 1
+    # thousands of anchors (a game update moved a lot): nearly all begin with a block header (ulen < 0x030000, code xx70),
+    # so one regular-expression pass over those headers replaces thousands of passes
+    fast = {a for a in anchors if len(a) == 12 and a[0] == 0 and a[1] <= 2 and a[4] <= 0x1F and a[5] == 0x70}
+    if len(fast) < 30:
+        fast = set()
+    slow = [a for a in anchors if a not in fast]
     with open(path, 'rb') as f:
         base = 0
         tail = b''
@@ -102,7 +116,13 @@ def find_anchors(path, anchors, deadline=None, max_hits=MAX_HITS, cancel=None):
                 break
             buf = tail + data if tail else data
             start = base - len(tail)
-            for a in anchors:
+            if fast:
+                for m in _HEADER.finditer(buf):
+                    i = m.end() - 6
+                    a = buf[i:i + 12]
+                    if a in fast and i + 12 > len(tail) and len(hits[a]) < max_hits:
+                        hits[a].append(start + i)
+            for a in slow:
                 lst = hits[a]
                 if len(lst) >= max_hits:
                     continue
@@ -122,7 +142,14 @@ class TextScanner:
     """scan(writes) -> {id: WState}; also learns per-CAS shifts (self.deltas) used for font inputs."""
 
     def __init__(self, game_dir, writes, hints=None, relocate=True, cross_seconds=180.0, cross_max=50,
-                 progress=None, cancel=None, log=None):
+                 progress=None, cancel=None, log=None, undo=None, read_original=None):
+        self.undo = {}                    # cas -> [(off, end, row)] older results with a backup
+        for r in undo or ():
+            self.undo.setdefault(r['cas'], []).append((r['off'], r['off'] + r['len'], r))
+        for v in self.undo.values():
+            v.sort(key=lambda x: x[:2])
+        self.read_original = read_original          # sha256 of the original -> bytes
+        self._virtual = {}                # (cas, off, write id) -> [old rows]
         self.game_dir = game_dir
         self.writes = writes
         self.byid = {w['id']: w for w in writes}
@@ -167,7 +194,32 @@ class TextScanner:
         b = f.read(w['len'])
         if len(b) != w['len']:
             return None
-        return self.classify(b, w)
+        s = self.classify(b, w)
+        if s is None and rel in self.undo:
+            rows = self._old_rows(rel, off, off + w['len'])
+            if rows and sha256(self.with_originals(b, off, rows)) == w['pre']:
+                self._virtual[(rel, off, w.get('id'))] = rows
+                return 'pre'
+        return s
+
+    def _old_rows(self, rel, a, e):
+        lst = self.undo[rel]
+        i = max(0, bisect.bisect_left(lst, a, key=lambda x: x[0]) - 1)
+        out = []
+        while i < len(lst) and lst[i][0] < e:
+            if lst[i][1] > a:
+                out.append(lst[i][2])
+            i += 1
+        return out
+
+    def with_originals(self, b, off, rows):
+        """bytes b of [off, off+len(b)) with the originals of the old rows laid over them"""
+        out = bytearray(b)
+        for r in rows:
+            o = self.read_original(r['pre'])
+            s, e = max(off, r['off']), min(off + len(b), r['off'] + r['len'])
+            out[s - off:e - off] = o[s - r['off']:e - r['off']]
+        return bytes(out)
 
     def _learn(self, cas, shift):
         lst = self.deltas.setdefault(cas, [])
@@ -176,8 +228,9 @@ class TextScanner:
         lst.insert(0, shift)
         del lst[MAX_DELTAS:]
 
-    @staticmethod
-    def _add(st, t):
+    def _add(self, st, t):
+        if t.state == 'pre':
+            t.olds = self._virtual.get((t.cas, t.off, st.id))
         for o in st.targets:
             if o.cas == t.cas and o.off == t.off:
                 return False
@@ -396,7 +449,7 @@ class TextScanner:
 
 # ==================================================================== planning
 REASONS = {'other': '원본과 다름(위치도 못 찾음)', 'bundle': '같은 묶음의 다른 자리가 맞지 않음',
-           'requires': '선행 묶음이 충족되지 않음', 'build': '조립 결과가 기대값과 다름', 'alias': '사본의 원본 쓰기를 쓸 수 없음'}
+           'old': '이전 판의 한글을 그대로 둠(원본 백업이 없거나 새 묶음을 쓸 수 없음)', 'requires': '선행 묶음이 충족되지 않음', 'build': '조립 결과가 기대값과 다름', 'alias': '사본의 원본 쓰기를 쓸 수 없음'}
 
 
 def bundle_ranks(writes):

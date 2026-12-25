@@ -1,7 +1,6 @@
 """Korean UI font rebuild from the GAME's own fonts (nothing from the fonts is shipped; only this recipe).
 
-In-process port of tools/kr_pipeline font_tune.py, font_names.py (clone), fonts_r2/build_composite.py and
-fonts_r2b/build_r2b.py exactly as chained in the development pipeline (verified byte-identical). Needs fontTools 4.68.0.
+In-process port of the font build scripts, exactly as chained in the development pipeline (verified byte-identical). Needs fontTools 4.68.0.
 
 inputs (paths of TTF files extracted from the target's cas files):
   seolsansvar  original Seol Sans variable font (region of the 'body' write)
@@ -10,7 +9,7 @@ inputs (paths of TTF files extracted from the target's cas files):
 outputs: body_R2c.ttf ('body'), title_R2.ttf ('title')
 
 KRP2 (v0.2, W3) additions:
-  'kairos' recipe (kind 'kairos'): port of tools/kr_pipeline/fonts_kairos/build_composite_kairos.py - the game's ORIGINAL
+  'kairos' recipe (kind 'kairos'): port of the development font script - the game's ORIGINAL
       kairossans-cnboldit RES (input 'kairos') + Seol Sans Black (wght 900 instance of input 'seolsansvar') Hangul,
       sheared/scaled; result byte-identical to the applied FONTKAIROS_G1 TTF (sha256 8503ff17...0310).
   make_caption_font(game_dir, out_path, ...): captions app font (Seol Sans Bold static, renamed 'Seol Sans KR Bold')."""
@@ -245,7 +244,7 @@ KAIROS_KEEP = {
 
 
 def kairos_composite(kairos_p, seol_p, chars, out_p, sx, sy, sh, dy, dx, adv_pad, profile='basic'):
-    """Port of tools/kr_pipeline/fonts_kairos/build_composite_kairos.py build() (G1, 2026-12-18), same bytes.
+    """Port of the development font script (G1, 2026-12-18), same bytes.
     ORIGINAL Kairos TTF (Latin glyph records kept verbatim, hinting/name/OS-2/post kept) + Seol Hangul (decomposed,
     affine x' = sx*x + sh*(sy*y+dy) + dx, y' = sy*y+dy), only the code points of the `profile` Latin ranges are kept."""
     from fontTools.ttLib import TTFont, newTable
@@ -515,7 +514,7 @@ RECIPE = {
     'title': {'weight': 700, 'tune_ref': 'shapiro-75heavy', 'scale': 0.95, 'latin_x': 0.85, 'hangul_dy': 60.0,
               'metrics': [951, -205, 0], 'names_from': 'dfp', 'latin': 'shapiropro-72heavy', 'space_advance': None},
 }
-# KRP2: G1 minigame ground-text font (tools/kr_pipeline/fonts_kairos fit_kairos.json params). make_krp2 adds
+# KRP2: G1 minigame ground-text font (fitted parameters). make_krp2 adds
 # 'chars' (the Hangul syllables, priority order) and 'hangul' (their count) from the config.
 RECIPE_KAIROS = {'kind': 'kairos', 'base': 'kairos', 'seol': 'seolsansvar', 'weight': 900, 'sx': 0.82, 'sy': 0.905,
                  'sh': 0.16, 'dy': 47.0, 'dx': -0.16 * 380, 'adv_pad': 0, 'profile': 'basic'}

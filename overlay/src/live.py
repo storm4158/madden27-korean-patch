@@ -13,6 +13,10 @@
   그래서 자기가 그린 한글을 다시 읽지 않습니다. 게임은 '테두리 없는 창' 모드여야 위에 보입니다.
 - 캡처는 DXGI Desktop Duplication의 '모니터' 캡처입니다(capture.py). 게임 프로세스를 열지 않습니다.
 - 사전에 없는 영어 줄은 unknown.tsv에 자동으로 쌓입니다.
+- 1223(2026-12-23): unknown 저장은 묶어서(unknown_save_sec), 파일이 잠겨 있어도 번역은 계속, 줄 수 상한(unknown_max_rows),
+  시작·다시 시작·캡처 재연결 직후(unknown_quiet_sec)는 기록 안 함. 이름 제외 unknown_exclude_names / unknown_exclude_account(matcher.py).
+- 옮겨 읽기(2026-12-23, SecondRead, 설정 overlay.second_read): 화면이 멈추면 원본을 1픽셀 옮겨 한 번 더 읽어 첫 읽기가 놓친 문구를 더함.
+  그림이 그대로면 주기 전체 다시 읽기는 건너뜀(overlay.full_skip_max_sec마다 한 번은 읽음).
 - OV5(2026-12-10)
   * 매든(Madden27.exe) 창이 맨 앞일 때만 캡처·OCR하고, 매든 창 사각형 안만 읽습니다(다른 창의 글을 읽지 않음).
     매든 창이 맨 앞이 아니면 덮개를 숨기고 쉽니다. 창 함수(GetForegroundWindow·GetWindowThreadProcessId·
@@ -89,7 +93,7 @@ import traceback
 from ctypes import POINTER, WINFUNCTYPE, byref, c_int, c_void_p, sizeof
 from ctypes import wintypes as w
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 FROZEN = bool(getattr(sys, "frozen", False))
 HERE = os.path.dirname(os.path.abspath(sys.executable if FROZEN else __file__))     # 프로그램 폴더(설정 기본값·사전, 읽기 전용으로 취급)
 
@@ -157,7 +161,7 @@ except Exception:
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath, ImageStat  # noqa: E402
 
 from capture import make_capture  # noqa: E402
-from matcher import Matcher, UnknownStore, load_config  # noqa: E402
+from matcher import Matcher, UnknownStore, is_hangul_w, load_config  # noqa: E402
 from ocr_core import Ocr, OcrUnavailable, check_ocr, english_missing_message, is_english  # noqa: E402
 from render import font, plan_for, render_overlay_layer, render_plans  # noqa: E402
 
@@ -1084,6 +1088,10 @@ class LabelTracker:
         # 옮길지 기다리는 덮개(pend)도 빼고 셈: 다시 판정해도 새 OCR이 없으면 확인 횟수가 늘지 않음(OV6b)
         return any(0 < t.miss <= self.hold for t in self.tracks)
 
+    def settled(self) -> bool:
+        """전체 읽기를 한 번 더 해도 달라질 것이 없음: 못 잡힌·옮길지 기다리는·조각 읽기로만 정한 덮개가 없음."""
+        return not getattr(self, "cpend", None) and all(t.full and t.miss == 0 and t.pend is None for t in self.tracks)
+
     # --- 글자 픽셀(잉크) 비교
     @staticmethod
     def _mask(frame, box, light: bool, mid: float):
@@ -1549,14 +1557,221 @@ class CpuGovernor:
         return False
 
 
-class OcrJob:
-    """갱신 한 번 몫: 캡처한 그림·다시 읽을 사각형·결과."""
-    __slots__ = ("img", "reg", "rects", "why", "now", "t0", "ratio", "full", "results", "ocr_ms", "err", "tb")
+# ---------------------------------------------------------------- 옮겨 읽기(두 번째 읽기, 2026-12-23)
+def _small_changed(a: Image.Image, b: Image.Image, thr: int) -> Image.Image:
+    """두 작은 회색조 그림에서 thr 넘게 다른 픽셀 = 1."""
+    return ImageChops.difference(a, b).point(lambda v: 1 if v > thr else 0)
 
-    def __init__(self, img, reg, rects, why, now, t0, ratio, full):
+
+def changed_tiles(a, b, t: int, thr: int, min_px: int) -> set:
+    """바뀐 타일 (열, 행) 모음. t = 작은 그림에서 타일 한 변. 기준은 changed_regions와 같음."""
+    d = _small_changed(a, b, thr)
+    if d.getbbox() is None:
+        return set()
+    sw, sh = -(-a.width // t), -(-a.height // t)
+    grid = Image.new("L", (sw * t, sh * t), 0)
+    grid.paste(d, (0, 0))
+    cp = grid.convert("F").reduce(t).load()
+    need = (max(1, min_px) - 0.5) / (t * t)
+    return {(i, j) for j in range(sh) for i in range(sw) if cp[i, j] >= need}
+
+
+class SecondRead:
+    """멈춘 화면을 (1,1)픽셀 옮겨 한 번 더 읽어, 첫 읽기가 놓친 문구만 더하는 장치.
+
+    왜: Windows OCR은 같은 그림에 늘 같은 답을 내서, 멈춘 화면에서 한번 놓친 글자는 몇 번을 다시 읽어도 놓칩니다.
+    원본을 한 픽셀 옮겨 줄이면 글자 가장자리가 달라져 놓친 글자가 읽힙니다(실제 화면 30장: 210 → 219문구, 틀린 것 0).
+
+    - 첫 읽기를 기다리게 하지 않음: 작업 스레드와 OCR 엔진을 따로 둠. 화면이 still_sec 동안 그대로인 타일만 읽음.
+    - 무엇을 다시 읽을지: ref(두 번째로 읽은 때의 모습)와 지금이 다른 타일. 같은 화면은 한 번만 읽게 됨.
+    - 합치기: 두 번째 읽기의 '매칭'만 씀(줄은 합치지 않음: 줄을 합치면 이웃 관계가 바뀌어 첫 읽기 매칭을 잃는 일이 있었음).
+      첫 읽기 매칭과 겹치거나 두 읽기 중 하나라도 한글로 본 자리면 버림.
+    - 유지: 그 자리 픽셀이 ref와 같거나, 덮개가 '영어 그대로'로 판정되는 동안 계속 매칭으로 내줌 → 전체 다시 읽기에 지워지지 않음.
+      바뀌면 바로 버림."""
+    SHIFT = 1
+
+    def __init__(self, cfg: dict | None, o: dict):
+        c = cfg or {}
+        self.enabled = bool(c.get("enabled", True))
+        self.still_sec = float(c.get("still_sec", 0.5))
+        self.motion_max = float(c.get("motion_max", 0.3))       # 이보다 많은 타일이 움직이면(경기 중) 안 읽음
+        self.repeat_sec = float(c.get("repeat_sec", 8.0))       # 같은 타일은 이 시간 안에
+        self.repeat_max = int(c.get("repeat_max", 3))           #   이 횟수까지만(깜빡이는 버튼 자리를 끝없이 읽지 않게)
+        self.motion_gap = float(c.get("motion_gap_sec", 3.0))   # 일부라도 움직이는 화면에서는 이 간격보다 자주 읽지 않음
+        self.s = max(1, int(o.get("diff_scale", 4)))
+        self.t = max(1, int(o.get("tile", 128)) // self.s)
+        self.thr = int(o.get("diff_threshold", 24)); self.min_px = int(o.get("min_changed_px", 3))
+        self.cost = 0.4             # 두 번째 읽기 한 번의 CPU 초(재면서 고침)
+        self.reads = 0
+        self.reset()
+
+    def reset(self):
+        self.ref = None             # 타일마다 '두 번째로 읽은 때의 모습'(작은 회색조)
+        self.known: set = set()     # ref가 있는 타일
+        self.lines = []             # 두 번째 읽기 줄
+        self.found = []             # 두 번째 읽기 매칭
+        self.prev = None            # 지난 갱신의 작은 그림
+        self.moved_at: dict = {}    # 타일 → 마지막으로 바뀐 시각
+        self.hist: dict = {}        # 타일 → 두 번째로 읽은 시각들
+        self.t_read = -1e9          # 마지막으로 읽기를 맡긴 시각
+        self.gen = getattr(self, "gen", 0) + 1      # 바뀌면 돌고 있던 읽기 결과를 버림
+
+    def grid(self, small):
+        return -(-small.width // self.t), -(-small.height // self.t)
+
+    def watch(self, small, now: float):
+        """갱신마다: 어느 타일이 언제 바뀌었는지."""
+        if self.prev is None or self.prev.size != small.size:
+            self.reset()
+            sw, sh = self.grid(small)
+            self.moved_at = {(i, j): now for i in range(sw) for j in range(sh)}
+        else:
+            for k in changed_tiles(self.prev, small, self.t, self.thr, self.min_px):
+                self.moved_at[k] = now
+        self.prev = small
+
+    def want(self, small, now: float) -> set:
+        """지금 두 번째로 읽을 타일(없으면 빈 집합)."""
+        if not self.enabled or self.prev is None:
+            return set()
+        n = len(self.moved_at)
+        moving = {k for k, v in self.moved_at.items() if now - v < self.still_sec}
+        if len(moving) > self.motion_max * n or (moving and now - self.t_read < self.motion_gap):
+            return set()
+        need = set(self.moved_at) - self.known
+        if self.ref is not None:
+            diff = changed_tiles(self.ref, small, self.t, self.thr, self.min_px) & self.known
+            if now - self.t_read < self.repeat_sec:
+                # 읽은 뒤 눈에 띄게 바뀐 타일만. 배경 밝기가 천천히 흘러 조금씩 달라진 것은 repeat_sec마다 한 번만
+                diff = {k for k in diff if self.moved_at[k] > (self.hist.get(k) or [-1e9])[-1]}
+            need |= diff
+        need -= moving
+        return {k for k in need if sum(now - x < self.repeat_sec for x in self.hist.get(k, ())) < self.repeat_max}
+
+    def rects(self, tiles: set, W: int, H: int):
+        """읽을 사각형. 타일이 화면의 40%를 넘으면 화면 전체로 한 번에."""
+        if len(tiles) > 0.4 * len(self.moved_at):
+            return [(0, 0, W, H)]
+        ts = self.t * self.s
+        out = []; left = set(tiles)
+        while left:
+            st = [left.pop()]; g = list(st)
+            while st:
+                a, b = st.pop()
+                for q in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1), (a + 1, b + 1), (a - 1, b - 1), (a + 1, b - 1), (a - 1, b + 1)):
+                    if q in left:
+                        left.discard(q); st.append(q); g.append(q)
+            x0 = min(k[0] for k in g); x1 = max(k[0] for k in g); y0 = min(k[1] for k in g); y1 = max(k[1] for k in g)
+            out.append((x0 * ts, y0 * ts, min(W, (x1 + 1) * ts), min(H, (y1 + 1) * ts)))
+        if len(out) > 6:            # 잘게 흩어짐 → 한 번에(조각마다 부르는 비용이 더 큼)
+            return [(0, 0, W, H)]
+        return out
+
+    def _tiles_of(self, r):
+        ts = self.t * self.s
+        return {(i, j) for i in range(int(r[0]) // ts, -(-int(r[2]) // ts)) for j in range(int(r[1]) // ts, -(-int(r[3]) // ts))}
+
+    def begin(self, tiles: set, rects, now: float):
+        """읽기를 시작한 때 적어 둠. 돌려주는 값은 작업에 붙여 두었다가 done에 넘김."""
+        cover = set()
+        for r in rects:
+            cover |= self._tiles_of(r)
+        moving = {k for k, v in self.moved_at.items() if now - v < self.still_sec}
+        cover = {k for k in cover if k in self.moved_at and k not in moving}      # 움직이는 타일은 읽은 것으로 치지 않음
+        for k in cover | tiles:
+            self.hist[k] = [x for x in self.hist.get(k, ()) if now - x < self.repeat_sec] + [now]     # 마지막 값은 늘 남음
+        self.reads += 1; self.t_read = now
+        return self.gen, cover
+
+    def _same(self, box, small, pad: int = 1) -> bool:
+        """박스 자리의 지금 모습이 두 번째로 읽은 때와 같은지."""
+        if self.ref is None or self.ref.size != small.size:
+            return False
+        s = self.s
+        b = (max(0, int(box[0]) // s - pad), max(0, int(box[1]) // s - pad),
+             min(small.width, int(box[0] + box[2]) // s + 1 + pad), min(small.height, int(box[1] + box[3]) // s + 1 + pad))
+        if b[2] <= b[0] or b[3] <= b[1]:
+            return False
+        d = _small_changed(self.ref.crop(b), small.crop(b), self.thr)
+        return d.histogram()[1] < self.min_px
+
+    def done(self, token, results, small, W: int, H: int, match) -> bool:
+        """작업 스레드 결과 받기(small = 읽은 그림). match(줄) → 매칭 결과. 그사이 초기화됐으면 버림."""
+        gen, cover = token
+        if gen != self.gen:
+            return False
+        if self.ref is None:
+            self.ref = small.copy()
+        elif self.ref.size != small.size:
+            return False
+        for i, j in cover:
+            b = (i * self.t, j * self.t, min(small.width, (i + 1) * self.t), min(small.height, (j + 1) * self.t))
+            self.ref.paste(small.crop(b), b[:2])
+        self.known |= cover
+        for r, ls in results:
+            self.lines = [ln for ln in self.lines if not _hits(ln.box, r)] + list(ls)
+        # 움직이는 타일에 걸친 줄은 믿지 않음(ref가 없는 자리)
+        self.lines = [ln for ln in self.lines if self._tiles_of((ln.box[0], ln.box[1], ln.box[0] + ln.box[2], ln.box[1] + ln.box[3])) <= self.known
+                      and self._same(ln.box, small)]
+        self.found = list(match(self.lines, W, H).matches) if self.lines else []
+        return True
+
+    def seen(self, box, small) -> bool:
+        """그 자리를 두 번째 읽기가 지금 모습 그대로 이미 봤는지."""
+        return self._tiles_of((box[0], box[1], box[0] + box[2], box[1] + box[3])) <= self.known and self._same(box, small)
+
+    def drop(self, rs):
+        """그 자리(x0, y0, x1, y1)의 두 번째 읽기 결과를 버림(빠른 확인·묵은 캐시가 '글자 사라짐'으로 본 자리)."""
+        self.found = [m for m in self.found if not any(_hits(m.box, r) for r in rs)]
+        self.lines = [ln for ln in self.lines if not any(_hits(ln.box, r) for r in rs)]
+
+    def extras(self, first, first_lines, small, held) -> list:
+        """첫 읽기 매칭(first)에 더할 두 번째 읽기 매칭. held(m): 그 매칭의 덮개가 있고 영어가 그대로인지."""
+        keep = []; out = []
+        han = None
+        for m in self.found:
+            if not (self._same(m.box, small) or held(m)):
+                continue                    # 자리 픽셀이 바뀜 → 바로 버림(다시 멈추면 다시 읽음)
+            keep.append(m)
+            if not (m.ko or "").strip() or any(_box_ov(m.box, f.box) > 0.1 for f in first):
+                continue
+            if han is None:
+                han = [(q.x, q.y, q.w, q.h) for ln in list(first_lines) + self.lines for q in ln.words
+                       if is_hangul_w(q) or getattr(ln, "src", "").endswith("-hangul")]
+            if any(_box_ov(b, h) > 0.15 for b in (m.line_boxes or [m.box]) for h in han):
+                continue
+            out.append(m)
+        self.found = keep
+        return out
+
+
+def _box_ov(a, b) -> float:
+    """두 (x, y, w, h)의 겹친 넓이 / 작은 쪽 넓이."""
+    ix = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]); iy = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    return 0.0 if ix <= 0 or iy <= 0 else ix * iy / max(1.0, min(a[2] * a[3], b[2] * b[3]))
+
+
+class OcrJob:
+    """갱신 한 번 몫: 캡처한 그림·다시 읽을 사각형·결과. shift = 옮겨 읽기 픽셀(첫 읽기 0), small = 비교용 작은 그림."""
+    __slots__ = ("img", "reg", "rects", "why", "now", "t0", "ratio", "full", "results", "ocr_ms", "err", "tb",
+                 "shift", "small", "token", "cpu")
+
+    def __init__(self, img, reg, rects, why, now, t0, ratio, full, shift=0, small=None, token=None):
         self.img, self.reg, self.rects, self.why, self.now, self.t0, self.ratio, self.full = \
             img, reg, rects, why, now, t0, ratio, full
         self.results = []; self.ocr_ms = 0.0; self.err = None; self.tb = ""
+        self.shift = shift; self.small = small; self.token = token; self.cpu = 0.0
+
+    def read(self, ocr, factor):
+        """rects를 읽어 results에 담음(작업 스레드 또는 같은 스레드)."""
+        W, H = self.img.size; s = self.shift
+        c = time.process_time(); t = time.perf_counter()
+        for r in self.rects:
+            b = (r[0] + s, r[1] + s, r[2], r[3])
+            crop = self.img if b == (0, 0, W, H) else self.img.crop(b)
+            self.results.append((r, ocr.recognize(crop, offset=(b[0], b[1]), factor=factor)))
+        self.ocr_ms = (time.perf_counter() - t) * 1000
+        self.cpu = time.process_time() - c
 
 
 class OcrWorker:
@@ -1603,10 +1818,7 @@ class OcrWorker:
                 job = self.job
             t = time.perf_counter()
             try:
-                W, H = job.img.size
-                for r in job.rects:
-                    crop = job.img if tuple(r) == (0, 0, W, H) else job.img.crop(r)
-                    job.results.append((r, self.ocr.recognize(crop, offset=(r[0], r[1]), factor=self.factor)))
+                job.read(self.ocr, self.factor)
             except BaseException as e:      # 메인 스레드에서 보고
                 job.err = e; job.tb = traceback.format_exc()
             job.ocr_ms = (time.perf_counter() - t) * 1000
@@ -1621,6 +1833,9 @@ class OcrWorker:
 class App:
     HK = {"toggle": 1, "scan": 2, "mode": 3, "force_unknown": 4, "quit": 5, "record": 6}
     TRAY_RECORD, TRAY_TOGGLE, TRAY_QUIT = 1, 2, 3
+    second = None; worker2 = None; ocr2 = None      # 옮겨 읽기(SecondRead)
+    full_small = None; last_real_full = -1e9        # 마지막 전체 읽기 때의 모습(주기 전체 다시 읽기 건너뛰기용)
+    unk_wait = None                                 # 기록을 기다리는 모르는 줄 {키: (블록, 처음 본 시각)}
 
     def __init__(self, args):
         self.args = args
@@ -1629,6 +1844,11 @@ class App:
         self.active = True
         self.matcher = Matcher(self.cfg["dict"], self.cfg)      # 시작할 때 사전을 다시 읽음
         self.store = UnknownStore(self.cfg["unknown"], self.cfg.get("unknown_crops") or "")
+        self.store.configure(self.cfg)
+        # 1223: 시작·다시 시작·캡처 재연결 직후 몇 초는 화면에 이전 창(브라우저·게임 목록)이 남아 있을 수 있어 unknown에 적지 않음
+        self.quiet_sec = float(self.cfg.get("unknown_quiet_sec", 8) or 0)
+        self.quiet_until = time.monotonic() + self.quiet_sec
+        self.cap_gen = 0
         self.ocr = Ocr(self.cfg.get("ocr_lang", ["en-US", "en", "*"]), self.cfg.get("ocr_width", 2560), self.cfg.get("ocr_secondary", ["ko"]),
                        gray=bool(self.cfg.get("ocr_gray", True)))
         if not is_english(self.ocr.lang):
@@ -1652,6 +1872,9 @@ class App:
         self.prev_small = None
         o = self.cfg.get("overlay", {})
         self.tracker = LabelTracker(o.get("stable", {}))
+        sc = o.get("second_read", {}) or {}
+        self.second = SecondRead(sc, o) if sc.get("enabled", True) else None
+        self.second_err = 0
         tc = o.get("trace", {})
         tpath = tc.get("path", os.path.join("work", "overlay_trace.tsv"))
         # 진단 기록(OV6b): 실제 화면을 읽을 때만(--source 시험 이미지는 기록 안 함)
@@ -1696,7 +1919,55 @@ class App:
             img = self.cap.grab(wait)
             if img is not None:
                 break
+        gen = getattr(self.cap, "gen", 0)
+        if gen != self.cap_gen:             # 캡처가 끊겼다 이어짐
+            self.cap_gen = gen
+            self._quiet()
         return img
+
+    def _quiet(self):
+        """지금부터 quiet_sec초 동안 unknown 기록을 쉼(번역은 그대로 함)."""
+        self.quiet_until = time.monotonic() + self.quiet_sec
+
+    def _store_unknown(self, res, img, t_shot: float, small=None) -> int:
+        """모르는 줄 기록. 기록 문제로 덮개 갱신이 멈추지 않게 예외를 밖으로 내지 않음. 새 줄 수를 돌려줌.
+        옮겨 읽기가 켜져 있으면 바로 적지 않고, 두 번째 읽기가 그 자리를 본 뒤(또는 4초 뒤·화면에서 사라질 때) 적음.
+        두 번째 읽기로 맞은 줄은 적지 않음. 두 번째 읽기에서만 나온 줄은 아예 여기 오지 않음."""
+        if t_shot < self.quiet_until:       # 화면을 찍은 시각 기준(늦게 끝난 OCR 결과도 거름)
+            self.unk_wait = {}
+            return 0
+        try:
+            blocks = res.unknowns
+            sec = self.second
+            if sec is not None and small is not None:
+                w0 = self.unk_wait or {}
+                cur = {b.key: b for b in blocks if not any(_box_ov(b.box, m.box) > 0.3 for m in sec.found)}
+                self.unk_wait = {k: (b, w0[k][1] if k in w0 else t_shot, w0[k][2] if k in w0 else False) for k, b in cur.items()}
+                gone = [v[0] for k, v in w0.items() if k not in cur and not v[2]
+                        and not any(_box_ov(v[0].box, m.box) > 0.3 for m in sec.found)]
+                blocks = []
+                for k, (b, t, ok) in list(self.unk_wait.items()):
+                    if ok or t_shot - t >= 4.0 or sec.seen(b.box, small):
+                        self.unk_wait[k] = (b, t, True); blocks.append(b)
+                new0 = self.store.add(gone, img, source="live-B") if gone else 0
+            else:
+                new0 = 0
+            new = new0 + self.store.add(blocks, img, source="live-B", continuous=True)
+            self.store.save(force=False)
+            return new
+        except Exception as e:
+            self._report_error("unknown 기록", e)
+            return 0
+
+    def _flush_unknown(self):
+        """기다리던 모르는 줄을 적음(매든 창에서 나갈 때·끝낼 때)."""
+        w0, self.unk_wait = self.unk_wait or {}, {}
+        try:
+            bs = [v[0] for v in w0.values() if not v[2] and v[1] >= self.quiet_until]
+            if bs:
+                self.store.add(bs, None, source="live-B")
+        except Exception as e:
+            self._report_error("unknown 기록", e)
 
     def game_region(self):
         """읽을 영역(캡처 화면 좌표). 매든 창이 맨 앞이 아니면 None(OV5: 다른 창의 글을 읽지 않음)."""
@@ -1726,7 +1997,9 @@ class App:
             self.overlay.hide()
         self.lines = []; self.prev_small = None; self.last_full = 0.0
         self.tracker.reset(); self.last_sig = None; self.region = None
+        self._flush_unknown()
         self.store._present = set()
+        self.store.save(force=False)
 
     def grab_region(self):
         """(영역 그림, 영역) 또는 (None, None). 매든 창 밖(다른 창·작업 표시줄)은 잘라 냄."""
@@ -1738,6 +2011,7 @@ class App:
             print("[다시 시작] 매든 창이 맨 앞", flush=True)
             self.trace.row(time.monotonic(), self.trace_tick, "RESUME", reason="fg-back")
             self.paused = None
+            self._quiet()
         if self.record:
             # R1 녹화용 모드: 매든 창 하나만 캡처(위에 겹친 오버레이 창은 안 들어옴). 이때 오버레이는 캡처 제외가
             # 풀려 있으므로 모니터 캡처(DXGI)로 대신하면 자기 상자를 읽게 됨 → 실패해도 대신하지 않고 그 tick은 쉼.
@@ -1830,6 +2104,7 @@ class App:
                 self.wgc = None
         self.lines = []; self.prev_small = None; self.last_full = 0.0
         self.tracker.reset(); self.last_sig = None; self.region = None
+        self._second_reset()
         aff = ", ".join(f"0x{win.affinity():X}" for win in (self.panel, self.overlay) if win is not None)
         print(f"[녹화용] {'켬: OBS 디스플레이 캡처에 한글 상자가 보이고, 오버레이는 매든 창만 캡처' if on else '끔: 예전처럼 캡처 제외 + 모니터 캡처'}"
               f"{(' (' + why + ')') if why else ''} / 창 캡처 설정 {aff}", flush=True)
@@ -1920,6 +2195,7 @@ class App:
             self.wgc = None; self.wgc_retry = 0.0      # 다음 tick에 새 장치·세션으로 다시 만듦
         self.lines = []; self.prev_small = None; self.last_full = 0.0
         self.tracker.reset(); self.last_sig = None; self.region = None
+        self._second_reset()
         self.tick_errors = 0
         if not ok:
             self.next_health = time.monotonic() + 1.0     # 창을 못 만들었으면(DWM이 아직 안 올라옴) 곧 다시
@@ -1990,7 +2266,13 @@ class App:
         why = "전체" if rects == [full_rect] else "부분"
         every = o.get("full_rescan_sec", 4) or 0
         if every > 0 and rects != [full_rect] and now - self.last_full >= every:
-            rects = [full_rect]; why = "주기 전체"       # 놓친 변화가 있어도 몇 초 안에 저절로 바로잡힘
+            if not rects and self._look_same(small) and now - self.last_real_full < o.get("full_skip_max_sec", 60):
+                self.last_full = now        # 그림이 마지막 전체 읽기 때와 똑같음 → 다시 읽어도 같은 답이라 건너뜀
+            else:
+                rects = [full_rect]; why = "주기 전체"       # 놓친 변화가 있어도 몇 초 안에 저절로 바로잡힘
+        if self.second is not None:
+            self.second.watch(small, now)
+            self._maybe_second(img, reg, small, now)
         if not rects and not self.tracker.busy():
             return None     # 기준 그림(prev_small)은 그대로: 천천히 바뀌는 글자(서서히 나타남)도 쌓이면 잡힘
         if not rects:
@@ -2000,25 +2282,109 @@ class App:
             if sum((r[2] - r[0]) * (r[3] - r[1]) for r in rects) > o.get("full_screen_ratio", 0.6) * W * H:
                 rects = [full_rect]; why = "넓어서 전체"
         if rects == [full_rect]:
-            self.last_full = now
-            self.prev_small = small
+            self.last_full = self.last_real_full = now
+            self.prev_small = small.copy()      # 뒤에 조각이 붙으므로 따로 둠(small은 옮겨 읽기·건너뛰기 판정에도 씀)
+            self.full_small = small
         else:
             # 기준 그림은 '마지막으로 OCR한 때의 모습': 다시 읽은 사각형만 새 그림으로 바꿈
             s = max(1, int(o.get("diff_scale", 4)))
             for r in rects:
                 b = (r[0] // s, r[1] // s, -(-r[2] // s), -(-r[3] // s))
                 self.prev_small.paste(small.crop(b), b[:2])
-        job = OcrJob(img, reg, rects, why, now, t0, ratio, rects == [full_rect])
+        job = OcrJob(img, reg, rects, why, now, t0, ratio, rects == [full_rect], small=small)
         if rects and self._ocr_async():
             if self.worker is None:
                 self.worker = OcrWorker(self.ocr, self.factor, lambda: self._post_done())
             self.worker.submit(job)          # 끝나면 on_ocr_done
             return None
-        t = time.perf_counter()
-        for r in rects:
-            job.results.append((r, self.ocr.recognize(img.crop(r), offset=(r[0], r[1]), factor=self.factor)))
-        job.ocr_ms = (time.perf_counter() - t) * 1000
+        job.read(self.ocr, self.factor)
         return self._finish_tick(job)
+
+    # --- 옮겨 읽기(두 번째 읽기)
+    def _look_same(self, small) -> bool:
+        """지금 그림이 마지막 전체 읽기 때와 똑같고, 덮개 쪽에도 다음 전체 읽기를 기다리는 것이 없음."""
+        f = self.full_small
+        if f is None or f.size != small.size or not self.tracker.settled():
+            return False
+        return ImageChops.difference(f, small).getextrema()[1] <= 2
+
+    def _second_reset(self):
+        self.full_small = None
+        if self.second is not None:
+            self.second.reset()
+
+    def _maybe_second(self, img, reg, small, now):
+        """화면이 멈춰 있고 아직 두 번째로 안 읽은 자리가 있으면 읽기를 맡김. CPU 예산에 여유가 있을 때만
+        (다음 화면의 첫 읽기 몫은 남겨 둠)."""
+        sec = self.second
+        if self.worker2 is not None and self.worker2.busy:
+            return
+        tiles = sec.want(small, now)
+        if not tiles:
+            return
+        g = self.cpu_gov
+        if self.main_tid is not None and g.budget > 0 and g.tokens < min(0.95 * g.cap, sec.cost + 0.4):
+            return
+        W, H = img.size
+        rects = sec.rects(tiles, W, H)
+        if rects != [(0, 0, W, H)]:
+            rects = expand_rects(rects, self.lines + sec.lines, W, H)
+        job = OcrJob(img, reg, rects, "옮겨 읽기", now, time.perf_counter(), 0.0, False, shift=sec.SHIFT, small=small,
+                     token=sec.begin(tiles, rects, now))
+        if self.ocr2 is None:
+            mk = getattr(self.ocr, "clone", None)       # 엔진을 따로 둠: 첫 읽기가 두 번째 읽기를 기다리지 않게
+            self.ocr2 = mk() if mk else self.ocr
+        if self._ocr_async():
+            if self.worker2 is None:
+                self.worker2 = OcrWorker(self.ocr2, self.factor, lambda: self._post_done())
+            self.worker2.submit(job)
+            return
+        job.read(self.ocr2, self.factor)
+        self._finish_second(job)
+
+    def _finish_second(self, job):
+        """두 번째 읽기 결과 받기. 화면이 그대로면 바로 더해 그리고, 바뀌었으면 다음 첫 읽기 때 픽셀이 같은 것만 더해짐."""
+        sec = self.second
+        if sec is None:
+            return None
+        if job.err is not None:
+            self.second_err += 1
+            print(f"[오류] 옮겨 읽기: {job.err!r}" + (f"\n{job.tb.rstrip()}" if self.second_err <= 2 else ""), flush=True)
+            if self.second_err >= 5:
+                print("[옮겨 읽기] 오류가 이어져 이번 실행에서는 끕니다(첫 읽기만 씀).", flush=True)
+                self.second = None
+            return None
+        self.second_err = 0
+        sec.cost = 0.5 * sec.cost + 0.5 * min(2.0, job.cpu)
+        if job.reg != self.region or self.paused or not self.active or self.mode != "B":
+            return None
+        W, H = job.img.size
+        if not sec.done(job.token, job.results, job.small, W, H, self.matcher.match):
+            return None
+        if self.worker is not None and self.worker.busy:
+            return None                 # 돌고 있는 첫 읽기가 끝날 때 같이 그림
+        now = time.monotonic()
+        img, reg = self.grab_region()
+        if img is None or reg != self.region or self.prev_small is None:
+            return None
+        small = img.convert("L"); small = small.reduce(sec.s) if sec.s > 1 else small
+        if self.prev_small.size != small.size or changed_tiles(self.prev_small, small, sec.t, sec.thr, sec.min_px):
+            return None                 # 그사이 화면이 바뀜 → 다음 갱신이 새로 읽으면서 처리
+        return self._finish_tick(OcrJob(img, reg, [], "옮겨 읽기", now, time.perf_counter(), 0.0, False, small=small))
+
+    def _add_second(self, res, img, small) -> list:
+        """첫 읽기 매칭 + 두 번째 읽기에서만 맞은 매칭."""
+        shown = [m for m in res.matches if (m.ko or "").strip()]     # 그릴 한글이 없는 매칭은 빈 상자를 그리지 않음
+        sec = self.second
+        if sec is None or not sec.found or small is None:
+            return shown
+        tr = self.tracker
+        tr._ink_cache = {}
+
+        def held(m):
+            t = next((t for t in tr.tracks if t.key == _mkey(m) and _box_ov(t.box, m.box) > 0.5), None)
+            return t is not None and tr._unchanged(t, img)
+        return shown + sec.extras(res.matches, self.lines, small, held)
 
     def _fast_tick(self):
         """OV16 A2: OCR 작업 스레드가 도는 동안의 빠른 확인(OCR·매칭 없음). 새 화면을 잡아 tracker.fast_check로
@@ -2075,14 +2441,23 @@ class App:
         if self.worker is not None:
             self.worker.close()
             self.worker = None
-        try:
-            self.ocr.close()
-        except Exception:
-            pass
+        if self.worker2 is not None:
+            self.worker2.close()
+            self.worker2 = None
+        for o in (self.ocr, self.ocr2):
+            try:
+                if o is not None:
+                    o.close()
+            except Exception:
+                pass
 
     def on_ocr_done(self):
         """(메인 스레드) 작업 스레드가 끝낸 OCR 결과를 받아 매칭·덮개 결정·그리기. 그사이 화면 초기화(매든 창 잃음·
         녹화용 모드 전환·복구·모드 바꿈)가 있었으면 버림."""
+        if self.worker2 is not None:
+            j2 = self.worker2.take()
+            if j2 is not None:
+                self._finish_second(j2)
         if self.worker is None:
             return None
         job = self.worker.take()
@@ -2092,6 +2467,7 @@ class App:
         if job.err is not None:
             self.ocr_errors = getattr(self, "ocr_errors", 0) + 1
             n = self.ocr_errors
+            self.full_small = None          # 못 읽은 화면이므로 주기 전체 다시 읽기를 건너뛰지 않음
             if n <= 3 or n % 50 == 0:
                 print(f"[오류] OCR 작업: {job.err!r}" + (f"\n{job.tb.rstrip()}" if n <= 3 else f" ({n}번째)"), flush=True)
             if n >= 3:
@@ -2115,10 +2491,8 @@ class App:
             self.lines += lines
         ocr_ms = job.ocr_ms
         res = self.matcher.match(self.lines, img.width, img.height)
-        new = self.store.add(res.unknowns, img, source="live-B", continuous=True)
-        if new:
-            self.store.save()
-        shown = [m for m in res.matches if (m.ko or "").strip()]     # 그릴 한글이 없는 매칭은 빈 상자를 그리지 않음
+        shown = self._add_second(res, img, job.small)
+        new = self._store_unknown(res, img, now, job.small)
         plans = self.tracker.update(img, shown, self.cfg.get("font", "%WINDIR%/Fonts/malgunbd.ttf"),
                                     full=(rects == [full_rect]), now=now, ocr=bool(rects), rects=rects)
         self._after_track(W, H)
@@ -2150,6 +2524,8 @@ class App:
         if not boxes:
             return
         rs = [(b[0], b[1], b[0] + b[2], b[1] + b[3]) for b in boxes]
+        if self.second is not None:
+            self.second.drop(rs)
         self.lines = [ln for ln in self.lines if not any(_hits(ln.box, r) for r in rs)]
         if self.prev_small is not None:
             s = max(1, int(self.cfg.get("overlay", {}).get("diff_scale", 4)))
@@ -2160,6 +2536,7 @@ class App:
                     self.prev_small.paste(self.prev_small.crop(b).point(lambda v: (v + 128) & 255), b[:2])
 
     TRACE_WHY = {"전체": "full", "부분": "partial", "주기 전체": "periodic", "넓어서 전체": "wide", "고정 판정": "recheck",
+                 "옮겨 읽기": "second",
                  "빠른 확인": "fast"}
 
     def _trace_refresh(self, now, why, rects, area, ocr_ms, redrawn, t0):
@@ -2189,6 +2566,7 @@ class App:
             user32.KillTimer(None, self.timer); self.timer = 0
         self.lines = []; self.prev_small = None; self.last_full = 0.0
         self.tracker.reset(); self.last_sig = None; self.region = None
+        self._second_reset()
         self.trace.row(time.monotonic(), self.trace_tick, "MODE", reason=f"{mode}-{'on' if self.active else 'off'}")
         if mode == "B" and self.active:
             hz = max(1, min(4, self.cfg.get("overlay", {}).get("hz", 3)))
@@ -2293,7 +2671,7 @@ class App:
                             if self.tick_errors >= 3:
                                 self.recover(f"갱신 오류 연속 {self.tick_errors}번")
                     elif msg.wParam == housekeeping:
-                        if self.worker is not None and self.worker.done is not None:
+                        if any(q is not None and q.done is not None for q in (self.worker, self.worker2)):
                             # OV14B: 알림 메시지를 잃었을 때(트레이 메뉴 같은 모달 루프 중엔 스레드 메시지가 버려짐) 대비
                             try:
                                 self.on_ocr_done()
@@ -2301,6 +2679,7 @@ class App:
                                 self.tick_errors += 1
                                 self._report_error("갱신", e)
                         self.trace.flush()
+                        self.store.save(force=False)        # 1223: 묶어 둔 unknown 저장(save_sec마다, 실패해도 예외 없음)
                         try:
                             self.health_check()
                         except Exception as e:
@@ -2331,6 +2710,7 @@ class App:
                     self.wgc.close()
                 except Exception:
                     pass
+            self._flush_unknown()
             self.store.save()
             self.trace.row(time.monotonic(), self.trace_tick, "END")
             self.trace.close()

@@ -13,6 +13,8 @@ Detector (same rules as the reference detector in sim_fsk.py, but causal and inc
   - RS decode: exact (0 corrections) or 1 symbol corrected
   - hits of the same ID within 100 ms form one marker; the first hit is emitted at once (lowest latency), and once more
     if a later hit of the same marker decodes cleaner (1 -> 0 corrections, flag 'upgrade')
+  - 2026-12-23: further 1-corrected hits of a marker are emitted too, flag 'repeat' with the number of hits so far and
+    their best confidence: a right read is mostly seen on 2-3 neighbouring hops, a wrong one on a single hop
 Emits Detection(wm_id, start_s (marker start = speech start, stream seconds), conf_db, n_corrected, ...).
 CPU: one batched rfft per push (200 frames/s) + a few array ops; the RS decoder only runs on gated candidates.
 """
@@ -118,6 +120,8 @@ class Detection:
     min_dom_db: float
     upgrade: bool = False    # a cleaner decode of a marker already emitted
     syms: list = field(default_factory=list)
+    hits: int = 1            # hops on which this marker (same ID) was decoded so far
+    repeat: bool = False     # one more 1-corrected hit of a marker already emitted (hits / conf_db updated only)
 
 
 class WmDetector:
@@ -144,7 +148,7 @@ class WmDetector:
         self.hsum = np.zeros(64, np.float64)
         self.hn = 0
         self.kern = np.ones(9) / 9.0
-        self.recent = []                          # [wm_id, first i0, last i0, best n_corr]
+        self.recent = []                          # [wm_id, first i0, last i0, best n_corr, hits, best conf_db]
         self.gated = 0
         self.decodes = 0
 
@@ -226,13 +230,20 @@ class WmDetector:
                             float(10 * np.log10(np.e) * lds.mean()), float(10 * np.log10(np.e) * lds.min()),
                             syms=rx)
             if ev is None:
-                self.recent = [e for e in self.recent if i0 - e[2] <= 400][-16:] + [[wid, i0, i0, ncorr]]
+                self.recent = [e for e in self.recent if i0 - e[2] <= 400][-16:] + [[wid, i0, i0, ncorr, 1,
+                                                                                               det.conf_db]]
                 out.append(det)
             else:
                 ev[2] = i0
+                ev[4] += 1
+                ev[5] = max(ev[5], det.conf_db)
+                det.hits = ev[4]
                 if ncorr < ev[3]:
                     ev[3] = ncorr
                     det.upgrade = True
+                    out.append(det)
+                elif ev[3] == 1:
+                    det.repeat, det.conf_db = True, ev[5]
                     out.append(det)
         return out
 

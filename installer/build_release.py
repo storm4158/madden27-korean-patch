@@ -7,7 +7,7 @@
   python build_release.py ... --stage NAME                <out>\\NAME\\ 아래에 따로 만듦(검수 중인 출시 폴더를 덮지 않음)
   python build_release.py ... --out DIR                   결과 위치 (기본 installer\\release_out)
   python build_release.py ... --captions-zip F --overlay-zip F     다른 위치의 자막·오버레이 zip
-  captions_app.zip은 captions\\NOTICE_captions.txt를 release_files 정리본으로 바꾸고 LGPL·GPL 전문을 더해 다시 묶어 넣는다.
+  captions_app.zip은 captions\\NOTICE_captions.txt를 release_files 정리본으로 바꾸고 라이선스 전문을 더해 다시 묶어 넣는다.
 
 결과: <out>\\MaddenKR_<버전>\\  (MaddenKR_Setup.exe, _internal\\, data\\, README.txt, NOTICE.txt, licenses\\)
       <out>\\MaddenKR_<버전>.zip, <out>\\release_info.json
@@ -37,6 +37,8 @@ CAP_NOTICE = 'captions/NOTICE_captions.txt'         # 설치되는 자막 프로
 # 개발 PC 경로·사용자 이름이 문서·exe에 박히지 않았는지 검사할 문자열. 환경 변수 MADDENKR_FORBIDDEN(쉼표로 구분)에
 # 자기 PC의 사용자 이름·작업 폴더 이름을 적어 두면 함께 검사한다.
 FORBIDDEN = [b'.venv'] + [s.strip().encode() for s in os.environ.get('MADDENKR_FORBIDDEN', '').split(',') if s.strip()]
+NOTE_PATHS = re.compile(rb'(?i)(?<![a-z0-9])(?:qa|tools)[\\/][a-z0-9_]+')      # 작업 폴더 이름: 함께 넣는 글자 파일(사전·문서) 안
+CAP_LICENSES = ('GPL-3.0.txt', 'LGPL-3.0.txt', 'Apache-2.0.txt', 'PortAudio.txt', 'PyInstaller.txt', 'Expat.txt')   # 자막 프로그램 폴더에도 넣는 전문
 
 
 def version():
@@ -157,9 +159,23 @@ def audit_exe(folder):
     return hits
 
 
+def audit_zip(path):
+    """data 안의 프로그램 zip(자막·오버레이)도 본다: 개발 경로·사용자 이름은 모든 파일, 작업 폴더 이름은 글자 파일."""
+    hits = []
+    with zipfile.ZipFile(path) as z:
+        for n in z.namelist():
+            b = z.read(n)
+            hits += ['%s!%s: %s' % (os.path.basename(path), n, s.decode()) for s in FORBIDDEN if s.lower() in b.lower()]
+            if n.lower().endswith(('.tsv', '.json', '.txt', '.md', '.ini')) and '/_internal/' not in n and '/licenses/' not in n:
+                m = NOTE_PATHS.findall(b)
+                if m:
+                    hits.append('%s!%s: 작업 폴더 이름 %d곳(예 %s)' % (os.path.basename(path), n, len(m), m[0].decode('utf-8', 'replace')))
+    return hits
+
+
 def repack_captions(src, dst):
     r"""captions_app.zip -> 같은 내용 + captions\NOTICE_captions.txt 를 release_files 정리본으로 교체
-    + captions\licenses\ 에 LGPL-3.0·GPL-3.0 전문 추가 (입력 zip은 고치지 않음)."""
+    + captions\licenses\ 에 CAP_LICENSES 전문 추가 (입력 zip은 고치지 않음)."""
     def doc(path):
         with open(path, encoding='utf-8-sig') as f:
             return ('\ufeff' + f.read().replace('\r\n', '\n').replace('\n', '\r\n')).encode('utf-8')
@@ -169,7 +185,7 @@ def repack_captions(src, dst):
         if base is None:
             raise SystemExit('captions_app.zip 안에 %s가 없습니다' % CAP_NOTICE)
         add = {base + CAP_NOTICE: doc(os.path.join(FILES, 'NOTICE_captions.txt'))}
-        for fn in sorted(os.listdir(os.path.join(FILES, 'licenses'))):
+        for fn in CAP_LICENSES:
             add[base + 'captions/licenses/' + fn] = doc(os.path.join(FILES, 'licenses', fn))
         with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as zo:
             for info in zi.infolist():
@@ -248,6 +264,8 @@ def main(argv):
     # ---- audit
     print('검사…', flush=True)
     hits = audit_exe(OUT)
+    for fn in ('captions_app.zip', 'overlay_app.zip'):
+        hits += audit_zip(os.path.join(data, fn))
     docs = {fn: open(os.path.join(OUT, fn), 'rb').read() for fn in ('README.txt', 'NOTICE.txt')}
     with zipfile.ZipFile(os.path.join(data, 'captions_app.zip')) as z:
         docs['captions_app.zip:' + CAP_NOTICE] = z.read(next(n for n in z.namelist() if n.endswith(CAP_NOTICE)))
@@ -255,6 +273,12 @@ def main(argv):
         hits += ['%s: %s' % (fn, s.decode()) for s in FORBIDDEN if s.lower() in b.lower()]
         t = b.decode('utf-8-sig', 'replace')
         hits += ['%s: %s' % (fn, s) for s in DOC_FORBIDDEN if s in t]
+        if V not in t.split('\n', 1)[0]:
+            hits.append('%s: 제목의 판 번호가 %s가 아님' % (fn, V))
+        for ref in re.findall(r'licenses[\\/]([\w.-]+\.txt)', t):
+            if not fn.startswith('captions') and not os.path.isfile(os.path.join(OUT, 'licenses', ref)) and \
+                    ref not in ('Python_LICENSE.txt', 'numpy_LICENSE.txt', 'PyAudioWPatch_LICENSE.txt'):
+                hits.append('%s: 없는 라이선스 파일을 가리킴 %s' % (fn, ref))
     if hits:
         print('  금지 문자열 발견:\n    ' + '\n    '.join(hits[:50]))
         if '--allow-audit' not in argv:

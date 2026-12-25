@@ -12,6 +12,7 @@ needs the named bundles. Every result is hashed before it is written and every w
 on_progress(stage, done, total) with stage in STAGES; on_log(text) gets Korean one-line messages.
 Failures raise PatchError(korean_message); a cancel raises PatchCancelled (a PatchError)."""
 import copy
+import errno
 import hashlib
 import importlib.util
 import os
@@ -21,24 +22,23 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import builder, gamedir, sysinfo, textcore, statefile, report
+from . import builder, gamedir, sysinfo, textcore, statefile, report, upgrade
 from .backup import BlobStore, BackupError
 from .journal import Journal, JournalError
 from .krpfile import Krp, KrpError
 
-INSTALLER_VERSION = '0.2.1'
+INSTALLER_VERSION = '0.2.2'
 sha256 = lambda b: hashlib.sha256(b).hexdigest()
 
 STAGES = {'recover': '중단된 작업 복구', 'scan': '상태 확인', 'relocate': '옮겨진 위치 찾기',
           'captions_scan': '자막 표식 확인', 'extract': '패치 데이터 풀기', 'build': '한글 데이터 만들기',
           'verify': '결과 확인', 'backup': '원본 백업', 'write': '게임 파일 쓰기', 'check': '쓴 결과 다시 확인',
           'captions': '자막 표식 쓰기', 'captions_revert': '자막 표식 되돌리기', 'restore': '원본 되돌리기',
-          'font': '자막 글꼴 만들기'}
+          'undo': '이전 판 한글 걷어내기', 'font': '자막 글꼴 만들기'}
 GAME_PROCS = ('madden27.exe',)          # EA app / EA services are allowed (design 4-4)
 TXN_BYTES = 8 << 20
 TXN_COUNT = 2000
 COMPONENTS = ('text', 'captions')
-CAPTION_BACKUP_NAME = 'captions_masked.wmxbak'      # W2 WMX2 masked rows (kept until the captions are removed)
 
 
 class PatchError(Exception):
@@ -124,7 +124,7 @@ def _first_int(d, *keys):
 class Patcher:
     def __init__(self, data_dir=None, krp_path=None, wmx_path=None, game_dir=None, state_root=None, jobs=None,
                  on_progress=None, on_log=None, cancel=None, allow_running=False, relocate=True,
-                 cross_seconds=180.0, cross_max=50, wmx_engine=None):
+                 cross_seconds=180.0, cross_max=50, wmx_engine=None, old_krps=()):
         if data_dir and not krp_path:
             krp_path = os.path.join(data_dir, 'text.krp')
         if data_dir and not wmx_path:
@@ -134,6 +134,9 @@ class Patcher:
         self.wmx_path = wmx_path if wmx_path and os.path.exists(wmx_path) else None
         self.wmx_given = wmx_path
         self._game_dir_arg = game_dir
+        self.old_krps = [p for p in old_krps if p and os.path.exists(p)]   # text.krp of the installed version
+        self._old_rows = None
+        self._stashed = set()
         self.paths = statefile.Paths(state_root)
         self.jobs = jobs or os.cpu_count() or 4
         self.on_progress = on_progress or (lambda stage, done, total: None)
@@ -157,7 +160,7 @@ class Patcher:
     def log(self, text):
         if self._logf:
             try:
-                self._logf.write('%s %s\n' % (time.strftime('%H:%M:%S'), text))
+                self._logf.write('%s %s\n' % (time.strftime('%H:%M:%S'), report.mask_text(text)))
                 self._logf.flush()
             except OSError:
                 pass
@@ -210,7 +213,7 @@ class Patcher:
     @property
     def caption_backup_path(self):
         """backup of the masked caption rows (WMX2): same file for install, repair and uninstall."""
-        return os.path.join(self.paths.backup, CAPTION_BACKUP_NAME)
+        return self.paths.caption_backup
 
     def _engine_kw(self, fn):
         """keyword arguments only the engine knows: backup_path (W2 WMX2). Older engines/fakes do not get it."""
@@ -220,7 +223,7 @@ class Patcher:
         except (TypeError, ValueError):
             return {}
         if 'backup_path' in params or any(p.kind == p.VAR_KEYWORD for p in params.values()):
-            os.makedirs(self.paths.backup, exist_ok=True)
+            os.makedirs(os.path.dirname(self.caption_backup_path), exist_ok=True)
             return {'backup_path': self.caption_backup_path}
         return {}
 
@@ -244,6 +247,8 @@ class Patcher:
             if g is None:
                 raise PatchError('Madden NFL 27 설치 폴더를 찾지 못했습니다. 게임 폴더를 직접 지정하세요.')
             self.game = g
+            if g.game_dir:
+                self.paths = statefile.paths_for_game(self.paths.root, g.game_dir)
         return self.game
 
     def cas_path(self, rel):
@@ -260,12 +265,13 @@ class Patcher:
         return None
 
     def journal(self):
-        return Journal(self.paths.state, self.locate().game_dir)
+        g = self.locate()
+        return Journal(self.paths.state, g.game_dir, dict(game_version=g.game_version, buildid=g.buildid))
 
     def _acquire_lock(self):
         if self._lock:
             return
-        os.makedirs(self.paths.state, exist_ok=True)
+        os.makedirs(os.path.dirname(self.paths.lock), exist_ok=True)
         f = open(self.paths.lock, 'a+')
         try:
             import msvcrt
@@ -393,24 +399,177 @@ class Patcher:
             raise PatchError('\n'.join(p.text for p in errs))
 
     # ------------------------------------------------------------------ recovery
+    def _same_build(self):
+        """the game is provably the build that the last recorded run worked on"""
+        old = (statefile.load_installed(self.paths) or {}).get('game') or {}
+        g = self.locate()
+        if not g.game_version or old.get('game_version') != g.game_version:
+            return False
+        return not (old.get('buildid') and g.buildid) or str(old['buildid']) == str(g.buildid)
+
+    def _explain_old_journal(self):
+        """0.2.0/0.2.1 journals hold only the bytes from before. Name the other side from what we know."""
+        rows = {}
+        for r in self._known_rows():
+            rows.setdefault((r['cas'], r['off']), []).append(r)
+        cap = [None]
+
+        def explain(rel, off, before):
+            h = sha256(before)
+            for r in rows.get((rel, off), ()):
+                if h == r['post']:                        # an uninstall was interrupted: finish it
+                    o = self.store.read(r['pre']) if self._store_ok() and not self.store.verify([r['pre']]) else None
+                    return dict(after=o, after_sha=r['pre'], redo=True)
+                if h == r['pre']:
+                    return dict(after=None, after_sha=r['post'], redo=False)
+            if self.wmx_path:
+                try:
+                    if cap[0] is None:
+                        cap[0] = self.wmx_engine().JournalExplainer(self.wmx_path)
+                    return cap[0](rel, off, before)
+                except (AttributeError, PatchError, OSError, ValueError):
+                    return None
+            return None
+        return explain
+
     def recover(self):
-        """put back an interrupted transaction (text or captions). -> None | dict"""
+        """settle an interrupted transaction (text or captions). -> None | dict. A location whose bytes are neither side
+        of that transaction (the game was updated or repaired meanwhile) is never written."""
         j = self.journal()
         pend = j.pending()
         if not pend:
             return None
-        self.log('지난번 작업이 끝나지 않았습니다(%s, %s 시작). 그 구간을 원래대로 돌려놓습니다.' % (pend.get('tag'), pend.get('started')))
+        self.log('지난번 작업이 끝나지 않았습니다(%s, %s 시작). 그 구간을 정리합니다.' % (pend.get('tag'), pend.get('started')))
+        self._prepare_store()
         try:
-            r = j.recover(self.locate().game_dir)
-        except JournalError as ex:
-            raise PatchError('중단된 작업을 복구하지 못했습니다: %s' % ex)
+            r = j.recover(self.locate().game_dir, explain=self._explain_old_journal(), same_build=self._same_build())
+        except (JournalError, OSError) as ex:
+            raise PatchError('중단된 작업을 정리하지 못했습니다(게임 파일을 열 수 없음). 게임·런처를 끄고 다시 시도하세요: %s' % ex)
         if r:
-            self.log('중단된 작업의 %d곳을 원래대로 돌려놓았습니다.' % r['restored'])
+            if r['restored']:
+                self.log('중단된 작업의 %d곳을 원래대로 돌려놓았습니다.' % r['restored'])
+            if r.get('damaged'):
+                self.log('주의: 중단 기록이 손상돼 되돌릴 수 없습니다. 따로 보관하고 계속합니다. %s을 권합니다.' % report.INTEGRITY_HINT)
+            elif r['skipped']:
+                self.log('중단된 뒤 게임 파일이 바뀐 %d곳은 건드리지 않았습니다(게임 업데이트·무결성 검사로 보임).' % len(r['skipped']))
             d = statefile.load_installed(self.paths) or {}
             d.setdefault('recoveries', []).append(dict(time=time.strftime('%Y-%m-%d %H:%M:%S'), tag=r['tag'],
-                                                       restored=r['restored']))
+                                                       restored=r['restored'], skipped=len(r['skipped']),
+                                                       damaged=r.get('damaged')))
             statefile.save_installed(self.paths, d)
         return r
+
+    # ------------------------------------------------------------------ known locations of our results
+    def _known_rows(self, table=None, with_krp=True):
+        """every location that may hold a result of ours, one row per (cas, off, result): the installed version's
+        text.krp, this text.krp, the state table (newest knowledge last)"""
+        if self._old_rows is None:
+            self._old_rows = []
+            for p in self.old_krps:
+                if self.krp_path and os.path.normcase(os.path.abspath(p)) == os.path.normcase(os.path.abspath(self.krp_path)):
+                    continue
+                try:
+                    self._old_rows += [self._row(w) for w in Krp(p).writes]
+                except (KrpError, OSError, ValueError, KeyError) as ex:
+                    self.log('주의: 설치된 판의 글자 데이터를 읽지 못했습니다: %s' % ex)
+        out = {upgrade.key(r): r for r in self._old_rows}
+        if with_krp and self.krp_path:
+            for w in self.writes:
+                r = self._row(w)
+                out[upgrade.key(r)] = r
+        for k, r in (table or statefile.TargetTable(self.paths)).rows.items():
+            out[k] = dict(r, a=(out.get(k) or {}).get('a'))
+        return list(out.values())
+
+    @staticmethod
+    def _row(w, t=None):
+        return dict(id=w['id'], cas=t.cas if t else w['cas'], off=t.off if t else w['off'], len=w['len'], pre=w['pre'],
+                    post=w['post'], bundle=w.get('bundle'), requires=list(w.get('requires') or []), pa=w.get('pa'), a=w.get('anchor'))
+
+    def _prepare_store(self):
+        """make the backup usable: a damaged or missing index is rebuilt from the data files."""
+        try:
+            self.store.index
+        except OSError as ex:
+            raise PatchError('원본 백업 폴더를 읽을 수 없습니다: %s' % ex)
+        if self.store.damaged:
+            rows = sorted(self._known_rows(), key=lambda r: (r['cas'], r['off']))
+            n = self.store.rebuild([(r['pre'], r['len']) for r in rows])
+            self.log('백업 목록이 손상돼 백업 파일에서 다시 만들었습니다(원본 %d곳을 찾음).' % n)
+
+    def _survey(self, rows, stage='scan'):
+        """-> {key: 'post' (our result) | 'pre' (original) | 'other' | 'gone' (no such file/position)}"""
+        out = {}
+        bycas = {}
+        for r in rows:
+            bycas.setdefault(r['cas'], {}).setdefault((r['off'], r['len']), []).append(r)
+        n = 0
+        for cas, locs in sorted(bycas.items()):
+            p = self.cas_path(cas)
+            size = os.path.getsize(p) if os.path.exists(p) else -1
+            f = open(p, 'rb') if size >= 0 else None
+            try:
+                for (off, ln), lst in sorted(locs.items()):
+                    h = None
+                    if f and off + ln <= size:
+                        f.seek(off)
+                        h = sha256(f.read(ln))
+                    for r in lst:
+                        out[upgrade.key(r)] = 'gone' if h is None else 'post' if h == r['post'] else \
+                            'pre' if h == r['pre'] else 'other'
+                    n += len(lst)
+                    if n % 500 < len(lst):
+                        self.on_progress(stage, min(n, len(rows)), len(rows))
+            finally:
+                if f:
+                    f.close()
+        return out
+
+    def _look_up(self, rows):
+        """state of all known rows, following results that a game update moved.
+        -> (present rows (moved ones with their new position), keys present, state by key, unsettled locations)"""
+        st = self._survey(rows)
+        present = [r for r in rows if st[upgrade.key(r)] == 'post']
+        keys = {upgrade.key(r) for r in present}
+        locs = {}
+        for r in rows:
+            locs.setdefault((r['cas'], r['off']), []).append(r)
+        lost = {loc: lst for loc, lst in locs.items()
+                if not any(st[upgrade.key(r)] in ('post', 'pre') for r in lst)}
+        if lost and self.relocate:
+            pseudo, src = [], []
+            self.log('정해진 자리에서 확인되지 않는 %d곳이 옮겨졌는지 찾습니다.' % len(lost))
+            first = {r['pre']: r['a'] for r in rows if r.get('a')}         # how the original begins
+            for lst in lost.values():
+                for r in lst:
+                    for a in dict.fromkeys((r.get('pa'), first.get(r['pre']))):
+                        pseudo.append(dict(id=len(src), cas=r['cas'], off=r['off'], len=r['len'], pre=r['post'],
+                                           post=r['pre'], anchor=a, bundle=None, requires=[]))
+                        src.append(r)
+            sc = textcore.TextScanner(self.locate().game_dir, pseudo, relocate=True, cross_seconds=min(60.0, self.cross_seconds),
+                                      cross_max=self.cross_max, cancel=self.cancel,
+                                      progress=self.on_progress)
+            try:
+                found = sc.scan()
+            except textcore.Cancelled:
+                self._check_cancel()
+                raise
+            moved = 0
+            seen = {(r['cas'], r['off']) for r in present}
+            for i, r in enumerate(src):
+                if not found[i].targets:
+                    continue
+                lost.pop((r['cas'], r['off']), None)            # our result or the original, just elsewhere
+                for t in found[i].targets:
+                    if t.state == 'pre' and (t.cas, t.off) not in seen:       # pseudo 'pre' = our result
+                        seen.add((t.cas, t.off))
+                        present.append(dict(r, cas=t.cas, off=t.off, was=(r['cas'], r['off'])))
+                        keys.add(upgrade.key(r))
+                        keys.add((t.cas, t.off, r['post']))
+                        moved += 1
+            if moved:
+                self.log('게임 업데이트로 옮겨진 예전 한글 %d곳을 찾았습니다.' % moved)
+        return present, keys, st, lost
 
     # ------------------------------------------------------------------ status (cheap, read-only)
     def status(self):
@@ -431,22 +590,66 @@ class Patcher:
             return False
 
     # ------------------------------------------------------------------ text scan + plan
-    def _scanner(self, hints=None):
-        return textcore.TextScanner(self.locate().game_dir, self.writes, hints=hints, relocate=self.relocate,
-                                    cross_seconds=self.cross_seconds, cross_max=self.cross_max,
-                                    progress=self.on_progress, cancel=self.cancel, log=self.log)
+    def _hints(self, rows):
+        """{write id: [(cas, off)]}: known positions other than the nominal one, matched by the original's hash"""
+        nominal = {(w['cas'], w['off']) for w in self.writes}
+        bypre = {}
+        for w in self.writes:
+            bypre.setdefault(w['pre'], []).append(w['id'])
+        out = {}
+        for r in rows:
+            ids = bypre.get(r['pre'])
+            if ids and (r['cas'], r['off']) not in nominal:
+                out.setdefault(r['id'] if r['id'] in ids else ids[0], []).append((r['cas'], r['off']))
+        return {i: list(dict.fromkeys(v)) for i, v in out.items()}
 
     def _scan_text(self):
+        """-> (scanner, states, dict(olds, known, held, have)). Old results with a backup count as 'pre' (Target.olds)."""
+        self._prepare_store()
         table = statefile.TargetTable(self.paths)
-        sc = self._scanner(table.hints())
+        known = self._known_rows(table)
+        present, held, st, lost = self._look_up(known)
+        now = {(w['pre'], w['post']) for w in self.writes}
+        olds = [r for r in present if (r['pre'], r['post']) not in now]
+        have = self._backup_have({r['pre'] for r in olds}) if olds else {}
+        if olds:
+            self.log('이전 판의 한글 %d곳이 있습니다(원본 백업 있음 %d곳).' % (len(olds), sum(1 for r in olds if have[r['pre']])))
+        cache = {}
+
+        def original(sha_):
+            if sha_ not in cache:
+                if len(cache) > 256:
+                    cache.clear()
+                cache[sha_] = self.store.read(sha_)
+            return cache[sha_]
+        sc = textcore.TextScanner(self.locate().game_dir, self.writes, hints=self._hints(list(table.rows.values()) + present),
+                                  relocate=self.relocate, cross_seconds=self.cross_seconds, cross_max=self.cross_max,
+                                  progress=self.on_progress, cancel=self.cancel, log=self.log,
+                                  undo=[r for r in olds if have[r['pre']]], read_original=original)
         try:
             states = sc.scan()
         except textcore.Cancelled:
             self._check_cancel()
             raise
-        return sc, states
+        return sc, states, dict(olds=olds, known=known, held=held, have=have)
 
-    def _text_counts(self, states, plan, build_failed=(), written=None):
+    def _decide(self, states, info, build_failed=()):
+        have = info['have']
+        if info['olds']:
+            for w in self.writes:
+                if w['pre'] not in have:
+                    have[w['pre']] = self.store.has(w['pre'])
+        while True:
+            u = upgrade.decide(self.writes, states, info['olds'], info['known'], info['held'], have, build_failed)
+            todo = {w['pre'] for w, t in u.again} - info.setdefault('verified', set())
+            if not todo:
+                return u
+            bad = self.store.verify(sorted(todo))            # only what is really going to be put back
+            info['verified'] |= todo
+            for x in bad:
+                have[x] = False
+
+    def _text_counts(self, states, plan, build_failed=(), written=None, up=None):
         byid = {w['id']: w for w in self.writes}
         skipped = {}
         for i, r in plan.reason.items():
@@ -462,6 +665,8 @@ class Patcher:
             else:
                 pp['skipped'] += 1
         return dict(selected=True, total=len(self.writes),
+                    upgraded=sum(1 for i in apply_ids if any(t.olds for t in states[i].targets)),
+                    old_undone=len(up.undo) if up else 0, old_kept=len(up.keep) if up else 0,
                     applied=len(apply_ids), already=len(already),
                     skipped=skipped, skipped_total=sum(skipped.values()),
                     build_mismatch=len([i for i in build_failed if i in byid]),
@@ -525,9 +730,10 @@ class Patcher:
             return out
         if 'text' in components:
             if self.krp_path:
-                sc, states = self._scan_text()
-                plan = textcore.make_plan(self.writes, states)
-                tc = self._text_counts(states, plan)
+                sc, states, info = self._scan_text()
+                up = self._decide(states, info)
+                states, plan = up.states, up.plan
+                tc = self._text_counts(states, plan, up=up)
                 tc['scan_stats'] = sc.stats
                 todo, kept_ids = self._stranded_plan(states, plan, {w['id']: w for w in self.writes})
                 tc['stranded_to_revert'] = len({w['id'] for w, t in todo})
@@ -623,7 +829,7 @@ class Patcher:
             if states[i].status != 'pre':
                 continue
             kind, x = self._source(i, states, byid)
-            if kind == 'stream':
+            if kind == 'stream' and x not in self._stashed:
                 need.add(x)
         return sorted(need)
 
@@ -716,7 +922,7 @@ class Patcher:
             txns.append(cur[:2])
         return [(t[0], t[1]) for t in txns]
 
-    def _run_txns(self, journal, txns, data_fn, expect_before, stage, counter):
+    def _run_txns(self, journal, txns, data_fn, expect_before, stage, counter, redo=False):
         """write every transaction: record originals -> sync journal -> write -> commit.
         data_fn(w, t) -> bytes to write; expect_before(w, t) -> set of acceptable sha256 of the current bytes.
         counter: [n] shared count of written targets (test crash hook)."""
@@ -743,7 +949,7 @@ class Patcher:
                     before = f.read(t.len)
                     if sha256(before) not in expect_before(w, t):
                         raise PatchError('쓰기 직전에 게임 파일 내용이 바뀌었습니다(%s). 다시 시도하세요.' % t.cas)
-                    journal.record(p, t.off, before)
+                    journal.record(p, t.off, before, after=b, redo=redo)
                 journal.sync()
                 for w, t, b in payload:
                     f = files[self.cas_path(t.cas)]
@@ -765,6 +971,52 @@ class Patcher:
                     f.close()
             journal.commit()
         return done
+
+    def _guarded(self, txns, data_fn, expect_before, stage, counter, redo=False, on_stop=None):
+        """_run_txns; when it stops half-way the open transaction is settled at once, not at the next start."""
+        j = self.journal()
+        try:
+            return self._run_txns(j, txns, data_fn, expect_before, stage, counter, redo=redo)
+        except Exception as ex:
+            j.abort_close()
+            try:
+                self.recover()
+                if on_stop:
+                    on_stop()
+            except (PatchError, OSError) as ex2:
+                self.log('주의: 중단된 구간은 다음에 실행할 때 정리합니다(%s).' % ex2)
+            if isinstance(ex, OSError):
+                if ex.errno == errno.ENOSPC:
+                    raise PatchError('디스크 공간이 부족해 멈췄습니다. 쓰던 구간은 되돌렸습니다. 공간을 비우고 다시 실행하세요.')
+                raise PatchError('파일을 쓰지 못해 멈췄습니다(쓰던 구간은 되돌렸습니다): %s' % ex)
+            raise
+        except BaseException:
+            j.abort_close()
+            raise
+
+    def _undo_rows(self, rows, counter, stage='undo', on_stop=None):
+        """put the originals back at rows that hold one of our results; dependents first."""
+        items = [(r, textcore.Target(r['cas'], r['off'], r['len'], 'post', 'table')) for r in rows]
+        branks = textcore.bundle_ranks([dict(r) for r in rows])
+        txns = self._make_txns(items, branks, None, reverse=True)
+        self._guarded(txns, lambda w, t: self.store.read(w['pre']), lambda w, t: {w['post']}, stage, counter, redo=True,
+                      on_stop=on_stop)
+        return self._read_back(items, 'pre')
+
+    def _stash_current(self, again):
+        """keep the present results that are taken away and written again, so that they need not be assembled again."""
+        os.makedirs(os.path.join(self.paths.work, 'streams'), exist_ok=True)
+        for w, t in again:
+            if w['id'] in self._stashed:
+                continue
+            with open(self.cas_path(t.cas), 'rb') as f:
+                f.seek(t.off)
+                b = f.read(t.len)
+            if sha256(b) != w['post']:
+                raise PatchError('확인하는 동안 게임 파일 내용이 바뀌었습니다(%s). 다시 시도하세요.' % t.cas)
+            with open(self._stream_path(w['id']), 'wb') as f:
+                f.write(b)
+            self._stashed.add(w['id'])
 
     # ------------------------------------------------------------------ install
     def install(self, components=COMPONENTS, dry_run=False, caption_font_path=None):
@@ -791,33 +1043,51 @@ class Patcher:
                 res['text'] = dict(selected=True, missing_data=True)
             if text_do:
                 byid = {w['id']: w for w in self.writes}
-                scanner, states = self._scan_text()
-                plan = textcore.make_plan(self.writes, states)
+                self._stashed = set()
+                scanner, base_states, info = self._scan_text()
+                up = self._decide(base_states, info)
+                states, plan = up.states, up.plan
                 self.log('글자: 쓸 곳 %d / 이미 적용 %d / 건너뜀 %d (전체 %d)' % (
                     sum(1 for i in plan.ok if states[i].status == 'pre'), sum(1 for i in plan.ok if states[i].status == 'post'),
                     len(plan.reason), len(self.writes)))
+                if info['olds']:
+                    self.log('이전 판의 한글: 새 한글로 바꾸거나 걷어낼 곳 %d / 그대로 둘 곳 %d%s' % (
+                        len(up.undo), len(up.keep), ' / 글꼴 교체로 다시 쓸 곳 %d' % len(up.again) if up.again else ''))
                 if scanner.stats['delta'] + scanner.stats['search'] + scanner.stats['cross'] + scanner.stats['recorded']:
                     self.log('옮겨진 자리 따라가기: 기록 %d, 같은 거리 %d, 찾기 %d, 다른 파일 %d' % (
                         scanner.stats['recorded'], scanner.stats['delta'], scanner.stats['search'], scanner.stats['cross']))
                 need = self._need_build(plan, states, byid)
-                self._space_check(need, plan, states, dry_run)
+                self._space_check(need, plan, states, dry_run, sum(t.len for w, t in up.again))
                 self._check_cancel()
+                self._complete_originals(states, plan, byid, scanner)
                 failed = self._build(need, states, scanner, byid)
                 self._check_cancel()
-                bad = self._verify_sources(plan, states, byid, failed)
-                build_failed = set(failed) | bad
+                build_failed = set(failed) | self._verify_sources(plan, states, byid, failed)
                 if build_failed:
                     self.log('조립 결과가 기대값과 다른 %d곳은 쓰지 않습니다(같은 묶음도 함께 건너뜀).' % len(build_failed))
-                    plan = textcore.make_plan(self.writes, states, build_failed)
+                    up = self._decide(base_states, info, build_failed)
+                    states, plan = up.states, up.plan
+                if up.again:
+                    # results of this version that stand on a bundle which is exchanged: away first, then again
+                    self._stash_current(up.again)
+                    states = dict(states)
+                    for w, t in up.again:
+                        n = textcore.WState(w['id'])
+                        n.targets = [textcore.Target(x.cas, x.off, x.len, 'pre', x.how, [self._row(w, x)])
+                                     if x is t or (x.cas, x.off) == (t.cas, t.off) else x for x in states[w['id']].targets]
+                        states[w['id']] = n
                 for i in sorted(plan.ok):
                     for t in states[i].pre_targets():
                         write_items.append((byid[i], t))
-                txt = dict(byid=byid, states=states, plan=plan, build_failed=build_failed, scanner=scanner)
-                res['text'] = self._text_counts(states, plan, build_failed)
+                txt = dict(byid=byid, states=states, plan=plan, build_failed=build_failed, scanner=scanner, up=up)
+                again_ids = {w['id'] for w, t in up.again}
+                res['text'] = self._text_counts(up.states, plan, build_failed, up=up)
+                res['text']['rewritten'] = len(again_ids)
                 res['text']['scan_stats'] = scanner.stats
                 self.last_scan = self._scan_detail(states, plan)
                 if plan.unknown_bundles:
                     self.log('주의: 패치 데이터에 없는 선행 묶음 이름 %s - 그 쓰기들은 건너뜁니다.' % ', '.join(plan.unknown_bundles))
+                txt['undo'] = up.undo + [self._row(w, t) for w, t in up.again]
                 txt['stranded_todo'], kept_ids = self._stranded_plan(states, plan, byid)
                 res['text']['reverted_stranded'] = 0 if not dry_run else len({w['id'] for w, t in txt['stranded_todo']})
                 res['text']['stranded_to_revert'] = len({w['id'] for w, t in txt['stranded_todo']})
@@ -848,15 +1118,29 @@ class Patcher:
                 self.last_result = res
                 return res
             self._check_cancel()
-            nothing_text = not write_items and not (txt and txt.get('stranded_todo'))
+            nothing_text = not write_items and not (txt and (txt.get('stranded_todo') or txt.get('undo')))
             nothing_cap = not cap_do or not (res['captions'].get('pre') or 0)
             if nothing_text and nothing_cap and (res.get('text') or {}).get('applied', 0) == 0:
                 res['action'] = 'already'
             # ---------------- backup + state before writing
             counter = [0]
+            partial = lambda: self._save_state('partial', res, txt, write_items)
             if write_items:
                 self._backup(write_items)
+            if txt is not None:
                 self._save_state('installing', res, txt, write_items)
+            if txt is not None and txt['undo']:
+                self.log('이전 판의 한글 %d곳을 먼저 원본으로 되돌립니다. 끝날 때까지 끄지 마세요.' % len(txt['undo']))
+                try:
+                    wrong = self._undo_rows(txt['undo'], counter, on_stop=partial)
+                except PatchCancelled as ex:
+                    ex.result = res
+                    raise
+                if wrong:
+                    partial()
+                    raise PatchError('이전 판의 한글을 되돌린 뒤 확인에서 %d곳이 원본과 다릅니다. %s을 하세요.'
+                                     % (len(wrong), report.INTEGRITY_HINT))
+            if write_items:
                 self.log('게임 파일에 씁니다(글자 %d곳). 끝날 때까지 끄지 마세요.' % len(write_items))
                 branks = textcore.bundle_ranks(self.writes)
                 txns = self._make_txns(write_items, branks, txt['byid'])
@@ -874,18 +1158,11 @@ class Patcher:
                         if len(b) <= (1 << 20) and len(cache) < 512:
                             cache[key] = b
                     return b
-                j = self.journal()
                 tw = time.time()
                 try:
-                    self._run_txns(j, txns, data_fn, lambda w, t: {w['pre']}, 'write', counter)
+                    self._guarded(txns, data_fn, lambda w, t: {w['pre']}, 'write', counter, on_stop=partial)
                 except PatchCancelled as ex:
-                    j.abort_close()
-                    self.recover()
-                    self._save_state('partial', res, txt, write_items)
                     ex.result = res
-                    raise
-                except BaseException:
-                    j.abort_close()
                     raise
                 res['write_secs'] = round(time.time() - tw, 2)
                 # ---- read back
@@ -897,8 +1174,6 @@ class Patcher:
                     self._save_state('partial', res, txt, [])
                     raise PatchError('쓴 결과 확인에 실패해 이번에 쓴 글자 자리를 원본으로 되돌렸습니다(디스크 문제일 수 있음).')
                 res['text']['written_targets'] = len(write_items)
-            elif txt is not None:
-                self._save_state('installing', res, txt, [])
             # ---------------- our old results whose bundle/prerequisite is not met -> original (English, not □)
             if txt is not None and txt.get('stranded_todo'):
                 res['text']['reverted_stranded'] = self._revert_stranded(txt['stranded_todo'], res, txt, write_items,
@@ -937,7 +1212,7 @@ class Patcher:
             res['action'] = res['action'] or 'installed'
             res['secs'] = round(time.time() - t0, 1)
             res['message'] = report.judge(res)
-            self._save_state('installed', res, txt, write_items)
+            self._save_state('installed', res, txt, write_items, settle=True)
             self._cleanup_work()
             self.log('%s: %s' % (res['message']['title'], res['message']['text']))
             self.last_result = res
@@ -1066,33 +1341,28 @@ class Patcher:
     def _revert_stranded(self, todo, res, txt, write_items, counter):
         n_ids = len({w['id'] for w, t in todo})
         self.log('묶음·선행 조건이 맞지 않는 예전 한글 %d곳을 원본(영어)으로 되돌립니다(□ 방지).' % n_ids)
-        branks = textcore.bundle_ranks(self.writes)
-        txns = self._make_txns(list(todo), branks, None, reverse=True)
-        j = self.journal()
         try:
-            self._run_txns(j, txns, lambda w, t: self.store.read(w['pre']), lambda w, t: {w['post']}, 'restore', counter)
+            wrong = self._undo_rows([self._row(w, t) for w, t in todo], counter, 'restore',
+                                    on_stop=lambda: self._save_state('partial', res, txt, write_items))
         except PatchCancelled as ex:
-            j.abort_close()
-            self.recover()
-            self._save_state('partial', res, txt, write_items)
             ex.result = res
             raise
-        except BaseException:
-            j.abort_close()
-            raise
-        wrong = self._read_back(todo, 'pre')
         if wrong:
             raise PatchError('되돌린 뒤 확인에서 %d곳이 원본과 다릅니다. %s을 하세요.' % (len(wrong), report.INTEGRITY_HINT))
         return n_ids
 
-    def _space_check(self, need, plan, states, dry_run):
+    def _space_check(self, need, plan, states, dry_run, stash=0):
         segs = sum(s[3] for s in self._krp.segments) if need else 0
         byid = {w['id']: w for w in self.writes}
         streams = sum(byid[i]['len'] for i in need)
         zop = sum(byid[i]['len'] for i in need if byid[i].get('m') == 'bgfa') * 3
-        need_work = segs + streams + zop + (64 << 20) if need else 0
+        need_work = (segs + streams + zop + (64 << 20) if need else 0) + stash
         backup = 0
         if not dry_run:
+            bs = {}
+            for i in plan.ok:                         # journal: before + after bytes of the biggest transaction
+                bs[byid[i].get('bundle')] = bs.get(byid[i].get('bundle'), 0) + byid[i]['len']
+            backup = 2 * max([TXN_BYTES * 2] + [n for b, n in bs.items() if b]) if (need or stash) else 0
             seen = set()
             for i in plan.ok:
                 if states[i].status == 'pre' and byid[i]['pre'] not in seen and not self.store.has(byid[i]['pre']):
@@ -1106,6 +1376,26 @@ class Patcher:
             if n and sysinfo.free_bytes(path) < n:
                 raise PatchError('%s 드라이브의 빈 공간이 부족합니다(필요 %.0f MB, 남은 공간 %.0f MB).'
                                  % (d.upper() or path, n / 1e6, sysinfo.free_bytes(path) / 1e6))
+
+    def _complete_originals(self, states, plan, byid, scanner):
+        """the assembler reads an original that lies under an old result from the backup by its hash. When the new write
+        covers a different stretch than the old one, that stretch is not in the backup yet: put it there."""
+        todo = {}
+        for i in plan.ok:
+            for t in states[i].pre_targets():
+                if t.olds and not self.store.has(byid[i]['pre']):
+                    todo[byid[i]['pre']] = t
+
+        def gen():
+            for sha_, t in todo.items():
+                with open(self.cas_path(t.cas), 'rb') as f:
+                    f.seek(t.off)
+                    yield sha_, scanner.with_originals(f.read(t.len), t.off, t.olds)
+        if todo:
+            try:
+                self.store.add(gen(), dict(installer=INSTALLER_VERSION))
+            except (BackupError, OSError) as ex:
+                raise PatchError('원본 백업에 실패했습니다(게임 파일은 바뀌지 않았습니다): %s' % ex)
 
     def _backup(self, items):
         todo = {}
@@ -1154,20 +1444,19 @@ class Patcher:
         """write the backup originals back to targets that currently hold post (used after a failed read-back)."""
         branks = textcore.bundle_ranks(self.writes)
         txns = self._make_txns(list(items), branks, None, reverse=True)
-        j = self.journal()
+        cancel, self.cancel = self.cancel, threading.Event()          # must run to the end
         try:
-            self._run_txns(j, txns, lambda w, t: self.store.read(w['pre']),
-                           lambda w, t: {w['post'], w['pre']} | {self._cur_sha(t)}, 'restore', [0])
-        except BaseException:
-            j.abort_close()
-            raise
+            self._guarded(txns, lambda w, t: self.store.read(w['pre']),
+                          lambda w, t: {w['post'], w['pre']} | {self._cur_sha(t)}, 'restore', [0], redo=True)
+        finally:
+            self.cancel = cancel
 
     def _cur_sha(self, t):
         with open(self.cas_path(t.cas), 'rb') as f:
             f.seek(t.off)
             return sha256(f.read(t.len))
 
-    def _save_state(self, status, res, txt, write_items):
+    def _save_state(self, status, res, txt, write_items, settle=False):
         d = statefile.load_installed(self.paths) or {}
         g = self.locate()
         d.update(installer_version=INSTALLER_VERSION, status=status, game=g.as_dict())
@@ -1180,6 +1469,11 @@ class Patcher:
                     table.add(byid[i], t.cas, t.off)
             for w, t in write_items:
                 table.add(w, t.cas, t.off)
+            for r in txt['up'].olds:                      # older results stay known until they are really gone
+                if (r['cas'], r['off'], r['post']) not in table.rows:
+                    table.rows[(r['cas'], r['off'], r['post'])] = {k: v for k, v in r.items() if k not in ('was', 'a')}
+            if settle:
+                self._settle_table(table)
             table.save()
             relocated = {}
             for i in plan.ok:
@@ -1208,18 +1502,32 @@ class Patcher:
         statefile.save_installed(self.paths, d)
 
     # ------------------------------------------------------------------ uninstall
-    def _uninstall_rows(self):
-        table = statefile.TargetTable(self.paths)
-        rows = dict(table.rows)
-        if self.krp_path:
-            for w in self.writes:
-                rows.setdefault((w['cas'], w['off']), dict(id=w['id'], cas=w['cas'], off=w['off'], len=w['len'], pre=w['pre'],
-                                                           post=w['post'], bundle=w.get('bundle'),
-                                                           requires=list(w.get('requires') or [])))
-        return table, rows
+    def _settle_table(self, table, extra=()):
+        """after a run: keep rows whose result is there (and note how it begins, to find it after a game update) and rows
+        that nobody can vouch for; forget the rest. extra: rows that are not in the table yet."""
+        rows = {upgrade.key(r): r for r in list(extra) + list(table.rows.values())}
+        st = self._survey(list(rows.values()))
+        settled = {(k[0], k[1]) for k, v in st.items() if v in ('post', 'pre')}
+        files = {}
+        try:
+            for k, r in rows.items():
+                if st[k] == 'post':
+                    if not r.get('pa'):
+                        if r['cas'] not in files:
+                            files[r['cas']] = open(self.cas_path(r['cas']), 'rb')
+                        files[r['cas']].seek(r['off'])
+                        r['pa'] = files[r['cas']].read(12).hex()
+                    table.rows[k] = {x: v for x, v in r.items() if x not in ('was', 'a')}
+                elif st[k] == 'pre' or (k[0], k[1]) in settled:
+                    table.remove(k)
+        finally:
+            for f in files.values():
+                f.close()
 
-    def uninstall(self, components=COMPONENTS, dry_run=False, keep_backup=False):
-        """captions first, then text (dependents before BASE). Only locations that hold our result are restored."""
+    def uninstall(self, components=COMPONENTS, dry_run=False, keep_backup=False, verified=False):
+        """captions first, then text (dependents before BASE). Only locations that hold our result are restored.
+        Places that are neither the original nor our result are counted ('unknown'); then the backup stays. verified=True:
+        the user has just run the store's integrity check, so those places are the game's own and the backup may go."""
         t0 = time.time()
         components = tuple(components)
         self._open_log('uninstall')
@@ -1228,7 +1536,7 @@ class Patcher:
             self.log('제거: 게임 폴더 %s' % g.game_dir)
             probs = [p for p in self.check(write=not dry_run, components=()) if p.code not in ('no_text', 'no_captions', 'oodle')]
             if not dry_run and not any(p.code in ('admin', 'no_game') for p in probs):
-                rels = [k[0] for k in self._uninstall_rows()[1]] if 'text' in components else []
+                rels = [r['cas'] for r in self._known_rows()] if 'text' in components else []
                 if 'captions' in components and self.wmx_path:
                     rels += self.caption_cas()
                 probs += self._writable_problems(rels)
@@ -1271,6 +1579,10 @@ class Patcher:
                         cc['reverted'] = _first_int(d, 'reverted', 'restored', 'written') or 0
                         cc['masked_written'] = _first_int(d, 'masked_written') or 0
                         cc['masked_no_backup'] = _first_int(d, 'masked_no_backup') or 0
+                        inst = (statefile.load_installed(self.paths) or {}).get('components', {}).get('captions') or {}
+                        other = _first_int(d.get('scan_summary') or {}, 'other') or 0
+                        if other and not verified and (inst.get('installed') or self.version_match() is not False):
+                            cc['unknown'] = other
                         if cc['masked_no_backup']:
                             self.log('주의: 자막 표식 %d곳은 백업이 없어 되돌리지 못했습니다.' % cc['masked_no_backup'])
                     except PatchCancelled:
@@ -1287,7 +1599,7 @@ class Patcher:
                             raise PatchCancelled('취소했습니다. 자막 표식 일부만 되돌렸을 수 있습니다. 다시 제거를 실행하세요.', res)
             # ---------------- text
             if 'text' in components:
-                res['text'] = self._uninstall_text(dry_run)
+                res['text'] = self._uninstall_text(dry_run, verified)
             res['action'] = 'dry-run' if dry_run else 'uninstalled'
             res['secs'] = round(time.time() - t0, 1)
             res['message'] = report.judge_uninstall(res)
@@ -1300,90 +1612,55 @@ class Patcher:
             self.close()
             self._close_log()
 
-    def _uninstall_text(self, dry_run):
-        table, rows = self._uninstall_rows()
+    def _uninstall_text(self, dry_run, verified=False):
+        table = statefile.TargetTable(self.paths)
+        self._prepare_store()
+        rows = self._known_rows(table)
         tc = dict(selected=True, rows=len(rows))
         if not rows:
-            tc.update(restored=0, kept=0, no_backup=0)
+            tc.update(restored=0, kept=0, no_backup=0, unknown=0)
             return tc
-        # current state of every known location
-        post = {}
-        bycas = {}
-        for k, r in rows.items():
-            bycas.setdefault(r['cas'], []).append(r)
-        n = 0
-        for cas, lst in sorted(bycas.items()):
-            p = self.cas_path(cas)
-            if not os.path.exists(p):
-                continue
-            sz = os.path.getsize(p)
-            with open(p, 'rb') as f:
-                for r in sorted(lst, key=lambda r: r['off']):
-                    if r['off'] + r['len'] <= sz:
-                        f.seek(r['off'])
-                        if sha256(f.read(r['len'])) == r['post']:
-                            post[(r['cas'], r['off'])] = r
-                    n += 1
-                    if n % 500 == 0:
-                        self.on_progress('scan', n, len(rows))
-        cand = list(post.values())
+        cand, held, st, lost = self._look_up(rows)
+        # who answers for a place that is neither original nor ours? Places we wrote always count; places that only the
+        # patch data names count unless the game is another version (then other contents are normal there)
+        ours = {(r['cas'], r['off']) for r in table.rows.values()}
+        strict = not ours or self.version_match() is not False
+        unknown = [loc for loc in lost if (loc in ours or strict) and os.path.exists(self.cas_path(loc[0]))]
+        tc['unknown'] = 0 if verified else len(unknown)
         have = self._backup_have({r['pre'] for r in cand})
-        keep, no_backup = self._keep_set([(r, (r['cas'], r['off'])) for r in cand], have)
-        restore = [r for r in cand if (r['cas'], r['off']) not in keep]
-        tc.update(post=len(cand), to_restore=len(restore), kept=len(keep) - no_backup, no_backup=no_backup)
-        if dry_run or not restore:
-            tc['restored'] = 0
-            if not dry_run:
-                for (cas, off), r in rows.items():          # forget rows that are no longer ours
-                    if (cas, off) not in post and (cas, off) in table.rows:
-                        table.remove(cas, off)
-                table.save()
+        keep, no_backup = self._keep_set([(r, upgrade.key(r)) for r in cand], have)
+        restore = [r for r in cand if upgrade.key(r) not in keep]
+        tc.update(post=len(cand), to_restore=len(restore), kept=len(keep) - no_backup, no_backup=no_backup,
+                  moved=sum(1 for r in cand if r.get('was')))
+        tc['restored'] = 0
+        if dry_run:
             return tc
-        self.log('글자 %d곳을 원본으로 되돌립니다. 끝날 때까지 끄지 마세요.' % len(restore))
-        pseudo = [dict(id=r['id'], cas=r['cas'], off=r['off'], bundle=r['bundle'], requires=r['requires']) for r in rows.values()]
-        branks = textcore.bundle_ranks(pseudo)
-        items = [(r, textcore.Target(r['cas'], r['off'], r['len'], 'post', 'table')) for r in restore]
-        txns = self._make_txns(items, branks, None, reverse=True)
-        j = self.journal()
-        try:
-            self._run_txns(j, txns, lambda w, t: self.store.read(w['pre']), lambda w, t: {w['post']}, 'restore', [0])
-        except PatchCancelled as ex:
-            j.abort_close()
-            self.recover()
-            ex.result = dict(text=tc)
-            self._forget_restored(table, rows)
-            raise
-        except BaseException:
-            j.abort_close()
-            raise
-        wrong = self._read_back(items, 'pre')
-        tc['restored'] = len(restore) - len(wrong)
-        tc['verify_failed'] = len(wrong)
-        self._forget_restored(table, rows)
-        if wrong:
-            raise PatchError('되돌린 뒤 확인에서 %d곳이 원본과 다릅니다. %s을 하세요.' % (len(wrong), report.INTEGRITY_HINT))
-        return tc
 
-    def _forget_restored(self, table, rows):
-        """keep only table rows that still hold our result."""
-        for (cas, off), r in list(table.rows.items()):
-            p = self.cas_path(cas)
-            keep = False
-            if os.path.exists(p):
-                with open(p, 'rb') as f:
-                    f.seek(off)
-                    keep = sha256(f.read(r['len'])) == r['post']
-            if not keep:
-                table.remove(cas, off)
-        for (cas, off), r in rows.items():           # rows from text.krp that still hold our result
-            if (cas, off) not in table.rows:
-                p = self.cas_path(cas)
-                if os.path.exists(p):
-                    with open(p, 'rb') as f:
-                        f.seek(off)
-                        if sha256(f.read(r['len'])) == r['post']:
-                            table.rows[(cas, off)] = r
-        table.save()
+        def forget():
+            self._settle_table(table, cand)
+            mine = {upgrade.key(x) for x in cand}
+            for k, r in list(table.rows.items()):
+                if (k[0], k[1]) not in lost and k not in mine:
+                    table.remove(k)                             # found elsewhere: its old position means nothing now
+            if verified:
+                for k in list(table.rows):
+                    if (k[0], k[1]) in lost:
+                        table.remove(k)
+            table.save()
+        if restore:
+            self.log('글자 %d곳을 원본으로 되돌립니다. 끝날 때까지 끄지 마세요.' % len(restore))
+            try:
+                wrong = self._undo_rows(restore, [0], 'restore', on_stop=forget)
+            except PatchCancelled as ex:
+                ex.result = dict(text=tc)
+                raise
+            tc['restored'] = len(restore) - len(wrong)
+            tc['verify_failed'] = len(wrong)
+            if wrong:
+                forget()
+                raise PatchError('되돌린 뒤 확인에서 %d곳이 원본과 다릅니다. %s을 하세요.' % (len(wrong), report.INTEGRITY_HINT))
+        forget()
+        return tc
 
     def _finish_uninstall(self, res, keep_backup):
         d = statefile.load_installed(self.paths) or {}
@@ -1391,32 +1668,34 @@ class Patcher:
         t = res.get('text') or {}
         c = res.get('captions') or {}
         text_left = len(statefile.TargetTable(self.paths))
+        unknown = (t.get('unknown') or 0) + (c.get('unknown') or 0)
         if 'text' in res:
-            comps['text'] = dict(installed=text_left > 0, left=text_left)
+            comps['text'] = dict(installed=text_left > 0, left=text_left, unknown=t.get('unknown'))
         if 'captions' in res:
-            cap_left = bool(c.get('missing_data') or c.get('error') or c.get('masked_no_backup'))
+            cap_left = bool(c.get('missing_data') or c.get('error') or c.get('masked_no_backup') or c.get('unknown'))
             comps['captions'] = dict(installed=cap_left, error=c.get('error'), missing_data=c.get('missing_data'),
                                      masked_no_backup=c.get('masked_no_backup'))
             if not cap_left and not keep_backup and os.path.exists(self.caption_backup_path):
                 os.remove(self.caption_backup_path)           # captions fully reverted: masked-row backup done
-        if text_left == 0 and not keep_backup and 'text' in res:
+        if text_left == 0 and not unknown and not keep_backup and 'text' in res and \
+                not statefile.others_need_backup(self.paths):
             self.store.remove()
         d['backup'] = dict(dir=self.paths.backup, blobs=self.store.count(), bytes=self.store.total_bytes(),
                            captions_masked=os.path.exists(self.caption_backup_path))
         any_left = any(v.get('installed') for v in comps.values() if isinstance(v, dict))
-        d['status'] = 'partial' if any_left else 'uninstalled'
-        if not any_left:
+        d['status'] = 'partial' if any_left or unknown else 'uninstalled'
+        if d['status'] == 'uninstalled':
             d['relocated'] = {}
         d['last_result'] = {k: v for k, v in res.items() if k != 'game'}
         statefile.save_installed(self.paths, d)
 
     # ------------------------------------------------------------------ record
     def make_record(self, result=None):
-        """everything a support request needs (no file contents, no personal data beyond the game folder)."""
+        """everything a support request needs: no file contents; account name and user folder are masked."""
         g = self.game.as_dict() if self.game else None
-        return dict(installer=INSTALLER_VERSION, time=time.strftime('%Y-%m-%d %H:%M:%S'), game=g,
+        return report.mask_all(dict(installer=INSTALLER_VERSION, time=time.strftime('%Y-%m-%d %H:%M:%S'), game=g,
                     patch=self.info(), result=result or self.last_result, detail=self.last_scan,
-                    state=statefile.load_installed(self.paths))
+                    state=statefile.load_installed(self.paths)))
 
     def save_record(self, path, result=None):
         return report.save_record(path, self.make_record(result))

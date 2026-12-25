@@ -1,4 +1,4 @@
-매든 NFL 27 한글 패치 0.2.0 - 중계 자막 프로그램 / 대기 프로그램 출처 및 고지
+매든 NFL 27 한글 패치 0.2.2 - 중계 자막 프로그램 / 대기 프로그램 출처 및 고지
 https://github.com/storm4158/madden27-korean-patch
 ================================================================================
 
@@ -25,8 +25,10 @@ https://github.com/storm4158/madden27-korean-patch
         다른 빌드로 바꿔 끼울 수 있습니다. Qt를 고치지 않았습니다.
         소스: https://code.qt.io/ , https://download.qt.io/official_releases/QtForPython/
   - numpy (BSD-3-Clause 외)                                      licenses\numpy_LICENSE.txt
-  - PyAudioWPatch (Apache-2.0; PortAudio, PyAudio 기반)           licenses\PyAudioWPatch_LICENSE.txt
+  - PyAudioWPatch (Apache-2.0; PyAudio 기반)                      licenses\PyAudioWPatch_LICENSE.txt, licenses\Apache-2.0.txt
+  - PortAudio (MIT 계열)                                         licenses\PortAudio.txt
   - PyInstaller (GPL-2.0, 부트로더 예외 적용) - 실행 파일을 만드는 도구이며 결과물에는 GPL이 번지지 않습니다.
+                                                                 licenses\PyInstaller.txt
 
 3. 개인 정보
 -------------------------------------------

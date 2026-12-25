@@ -168,6 +168,7 @@ def _overlap(a, b) -> float:
 class Ocr:
     def __init__(self, prefs=("en-US", "en", "*"), ocr_width: int = 2560, secondary=("ko",), parallel: bool = True,
                  gray: bool = False):
+        self._args = (prefs, ocr_width, secondary, parallel, gray)
         self.engine, self.lang = create_engine(prefs)
         self.ocr_width = ocr_width
         self.gray = gray
@@ -195,6 +196,10 @@ class Ocr:
     @property
     def _loop(self):          # 예전 이름(다른 도구가 쓸 수 있음)
         return self._loop_here()
+
+    def clone(self) -> "Ocr":
+        """같은 설정의 새 엔진(옮겨 읽기용: 다른 스레드에서 첫 읽기와 서로 기다리지 않게)."""
+        return Ocr(*self._args)
 
     def close(self):
         if self._pool is not None:

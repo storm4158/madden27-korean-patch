@@ -1,5 +1,5 @@
 """0.1.0 tests reused for v0.2 (assembly core is unchanged): diff apply, Kraken/stored block re-encode, Steam VDF.
-Copied from tools/dist/tests/test_krpatch.py; the install/state/journal parts are replaced by test_v02_core.py.
+The install/state/journal parts are replaced by test_v02_core.py.
 The Kraken test reads the Oodle DLL of the 26919752 mirror (read-only) when present."""
 import hashlib
 import os

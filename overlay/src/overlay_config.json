@@ -1,5 +1,5 @@
 {
-  "_설명": "사전(server_dict.tsv)은 이 파일이 있는 프로그램 폴더 기준입니다. 기록(unknown.tsv·overlay.log)은 %LOCALAPPDATA%\\MaddenKR\\overlay\\에 쌓입니다. 이 파일을 직접 고치기보다 같은 폴더의 overlay_config.user.json에 바꿀 항목만 적으면 프로그램을 다시 설치해도 유지됩니다(예: {\"record_mode\": true}). 좌표 비율(0~1)은 화면 전체 기준입니다.",
+  "_설명": "사전(server_dict.tsv)은 이 파일이 있는 프로그램 폴더 기준입니다. 기록(unknown.tsv·overlay.log)은 %LOCALAPPDATA%\\MaddenKR\\overlay\\에 쌓입니다. 이 파일을 직접 고치기보다 %LOCALAPPDATA%\\MaddenKR\\overlay\\ 폴더에 overlay_config.user.json을 만들어 바꿀 항목만 적으면 프로그램을 다시 설치해도 유지됩니다(예: {\"record_mode\": true}). 좌표 비율(0~1)은 화면 전체 기준입니다.",
   "dict": "server_dict.tsv",
   "unknown": "unknown.tsv",
   "unknown_crops": "",
@@ -49,7 +49,7 @@
     "^(\\S{0,6} )?than normal$|^Pla ?y?e?rs have$|^IHB JOHN$",
     "^(?=.{0,40}$)(?-i:.*\\b(LEDG|REDG)\\b.*)$",
     "^(?-i:[A-Z][A-Za-z.'\\-]+(\\s+[A-Z][A-Za-z.'\\-]+){0,2})(\\s+[I|]\\s+|\\s*\\|\\s*)(?-i:QB|HB|RB|FB|WR|TE|OL|LT|LG|C|RG|RT|DL|LE|RE|DE|DT|EDGE|LB|MLB|OLB|CB|S|FS|SS|DB|K|P|LS|LEDG|REDG)\\s*$",
-    "^(?=.{0,45}$)(?!.*\\b(pass|rush|yard|yards|field goal|good|view|card|week|matchup|player)\\b).*(MAYFIELD|MAYF|M\\S?YFI|IRVING|RUING|MCLAUGHLIN|IRIAIJGHIIN|BAZELAK|BAIELAK|GODWIN|OOWIN|SCHWESINGER|BAIN J|PEARCE|VITA VEA|V\\.\\s?VEA|\\bVEA\\b|JUDKINS|UDKINS|IIJCKINS|SHEDEUR|GAINWELL|EGBUKA|RUEBEN|MCMILL|MCMI\\S?UN|DIABY|OIABY|JIABY|CONCEPCION|SAMPSON|O'CONNELL|BRASWELL|OWUSU|JEFFERSON|VAILO|WINFIELD|Dru Phillips|Kevin Dotson|Keenan Allen|Trevor Lawrence|Ja'?Ma|Denzel Ward|Parker Kennedy|(?-i:\\b(CHASE|SMITH|CONNOR|BUCKY|WARD|VERSE|GRAHAM|DIXON|TYKEE|SANDERS)\\b))",
+    "^(?=.{0,45}$)(?!.*\\b(pass|rush|yard|yards|field goal|good|view|card|week|matchup|player)\\b).*(MAYFIELD|MAYF|M\\S?YFI|IRVING|RUING|MCLAUGHLIN|IRIAIJGHIIN|BAZELAK|BAIELAK|GODWIN|OOWIN|SCHWESINGER|BAIN J|PEARCE|VITA VEA|V\\.\\s?VEA|\\bVEA\\b|JUDKINS|UDKINS|IIJCKINS|SHEDEUR|GAINWELL|EGBUKA|RUEBEN|MCMILL|MCMI\\S?UN|DIABY|OIABY|JIABY|CONCEPCION|SAMPSON|O'CONNELL|BRASWELL|OWUSU|JEFFERSON|VAILO|WINFIELD|Dru Phillips|Kevin Dotson|Keenan Allen|Trevor Lawrence|Ja'?Ma|Denzel Ward|(?-i:\\b(CHASE|SMITH|CONNOR|BUCKY|WARD|VERSE|GRAHAM|DIXON|TYKEE|SANDERS)\\b))",
     "^\\W*(TAMPA(,| BAY)?|CLEVELAND|CLEVE|DETROIT|BUFFALO|CAROLINA|ATLANTA|HOUSTON|HOUSI|L?OS ANGELES|NEW ?[YV]ORK|MINNESOTA|CHICAGO|PHILADELPHIA|TENNESSEE|DENVER?|JACKSONVILLE|ARIZONA|SAN FRANCISCO|MIAMI|INDIANAPOLIS|KANSAS CITY|NEW ORLEANS|BALTIMORE|GREEN BA[YV]|C?INCINNATI|WASHINGTON|PITTSBURGH|LAS VEGAS|LOUISVILLE|AL-?LAS)(\\s+(BAY|VEA|FALCONS))?\\W*$",
     "^\\W*(ATLANTA\\s+)?(FALCONS?|FALCO|BENGALS|BENCALs|BROWNS|VIKINGS|BUCCANEERS?|ANEERS|CANEER\\S?|Buccorz|Jaguar\\S?|Charge\\S?)(\\s+(EE|EEK|JCCA))?\\W*$",
     "^\\W*VS\\W+@?\\s*[A-Z]{3,12}\\W*$",
@@ -168,6 +168,12 @@
     "^(?=.{0,160}$)(?=.*\\b(?:OFF|0FF|ON|DEFAULT|NORMAL|ULTRA|HIGH|HIGHER|HIGHEST|MEDIUM|LOW|LOWER|LOWEST|BALANCED|AGGRESSIVE|CONSERVATIVE|ULTRA AGGRESSIVE|ULTRA CONSERVATIVE|AUTODETECT|AUTO|DYNAMIC|ENABLED|DISABLED|RAY TRACED|SCREEN SPACE|GROUND TRUTH|CUSTOM|UNCAPPED|HIDDEN|VISIBLE|USER ONLY|NONE|SMALL|LARGE|MAX|MODERATE|MINOR|MAJOR|STANDARD|ALTERNATE|YES|NO|ALWAYS OFF|CLASSIC|PLACEMENT|PLACEMENT & ACCURACY|REVAMPED PASSING|MULTI-METER|TAP AND TAP|TAP AND HOLD|CLASSIC MADDEN METER|BOX|BINGO|CUT|LOCK|QUARTERS|SKATE|SKINNY|SKINNY MEG|STUMP|STUBBIE|SOLO|SOLO CUT|ZONE IT|POINT TRIANGLE|POINT COMBO|TRIANGLE|TOP HAT|COMBO|SEAM|PALMS|STRESS|EMPTY|BASE|(FULL|HALF) SLIDE (LEFT|RIGHT)|TEAM SPECIFIC|(TOP|BOTTOM|CENTER) (LEFT|RIGHT)|HEADPHONES|SOUND BAR|SURROUND SOUND|TV SPEAKERS|BROADCAST|STREAMING|FULLSCREEN|BORDERLESS WINDOW(ED)?|WINDOWED|SMA\\W{1,3}|DE\\S{0,2}[AÅ]\\S{0,4}|D\\S{0,2}FA\\S{0,4}|UEFA\\S{0,4}|nFFA\\S{0,4}|SOL0|IHIGH\\S?)\\b)\\W{0,3}(?:[-(\\[]?(?:OFF|0FF|ON|DEFAULT|NORMAL|ULTRA|HIGH|HIGHER|HIGHEST|MEDIUM|LOW|LOWER|LOWEST|BALANCED|AGGRESSIVE|CONSERVATIVE|ULTRA AGGRESSIVE|ULTRA CONSERVATIVE|AUTODETECT|AUTO|DYNAMIC|ENABLED|DISABLED|RAY TRACED|SCREEN SPACE|GROUND TRUTH|CUSTOM|UNCAPPED|HIDDEN|VISIBLE|USER ONLY|NONE|SMALL|LARGE|MAX|MODERATE|MINOR|MAJOR|STANDARD|ALTERNATE|YES|NO|ALWAYS OFF|CLASSIC|PLACEMENT|PLACEMENT & ACCURACY|REVAMPED PASSING|MULTI-METER|TAP AND TAP|TAP AND HOLD|CLASSIC MADDEN METER|BOX|BINGO|CUT|LOCK|QUARTERS|SKATE|SKINNY|SKINNY MEG|STUMP|STUBBIE|SOLO|SOLO CUT|ZONE IT|POINT TRIANGLE|POINT COMBO|TRIANGLE|TOP HAT|COMBO|SEAM|PALMS|STRESS|EMPTY|BASE|(FULL|HALF) SLIDE (LEFT|RIGHT)|TEAM SPECIFIC|(TOP|BOTTOM|CENTER) (LEFT|RIGHT)|HEADPHONES|SOUND BAR|SURROUND SOUND|TV SPEAKERS|BROADCAST|STREAMING|FULLSCREEN|BORDERLESS WINDOW(ED)?|WINDOWED|SMA\\W{1,3}|DE\\S{0,2}[AÅ]\\S{0,4}|D\\S{0,2}FA\\S{0,4}|UEFA\\S{0,4}|nFFA\\S{0,4}|SOL0|IHIGH\\S?)[)\\].,:]*|(?-i:[cC(G]\\S{0,2}|a\\.D))(?:\\s+(?:[-(\\[]?(?:OFF|0FF|ON|DEFAULT|NORMAL|ULTRA|HIGH|HIGHER|HIGHEST|MEDIUM|LOW|LOWER|LOWEST|BALANCED|AGGRESSIVE|CONSERVATIVE|ULTRA AGGRESSIVE|ULTRA CONSERVATIVE|AUTODETECT|AUTO|DYNAMIC|ENABLED|DISABLED|RAY TRACED|SCREEN SPACE|GROUND TRUTH|CUSTOM|UNCAPPED|HIDDEN|VISIBLE|USER ONLY|NONE|SMALL|LARGE|MAX|MODERATE|MINOR|MAJOR|STANDARD|ALTERNATE|YES|NO|ALWAYS OFF|CLASSIC|PLACEMENT|PLACEMENT & ACCURACY|REVAMPED PASSING|MULTI-METER|TAP AND TAP|TAP AND HOLD|CLASSIC MADDEN METER|BOX|BINGO|CUT|LOCK|QUARTERS|SKATE|SKINNY|SKINNY MEG|STUMP|STUBBIE|SOLO|SOLO CUT|ZONE IT|POINT TRIANGLE|POINT COMBO|TRIANGLE|TOP HAT|COMBO|SEAM|PALMS|STRESS|EMPTY|BASE|(FULL|HALF) SLIDE (LEFT|RIGHT)|TEAM SPECIFIC|(TOP|BOTTOM|CENTER) (LEFT|RIGHT)|HEADPHONES|SOUND BAR|SURROUND SOUND|TV SPEAKERS|BROADCAST|STREAMING|FULLSCREEN|BORDERLESS WINDOW(ED)?|WINDOWED|SMA\\W{1,3}|DE\\S{0,2}[AÅ]\\S{0,4}|D\\S{0,2}FA\\S{0,4}|UEFA\\S{0,4}|nFFA\\S{0,4}|SOL0|IHIGH\\S?)[)\\].,:]*|(?-i:[cC(G]\\S{0,2}|a\\.D)))*\\W{0,3}$",
     "\\b(NVIDIA|GEFORCE|RADEON)\\b|\\bMONITOR\\s+[I1l|]?\\d?\\s*-\\s*\\S+"
   ],
+  "_unknown_기록_설명": "1223: unknown_max_rows = unknown.tsv 줄 수 상한(넘으면 한 번만 나온 오래된 줄부터 정리, 정리 전 파일은 .old1~.old3에 남김, 0=제한 없음). unknown_save_sec = 저장을 묶는 간격(초). unknown_quiet_sec = 시작·매든 창으로 돌아온 직후·캡처 재연결 직후 기록을 쉬는 시간(초, 다른 창의 글이 섞이지 않게). unknown_exclude_names = 기록하지 않을 이름 목록(예: 내 캐릭터 이름, overlay_config.user.json에 적기). unknown_exclude_account = 이 PC의 Windows 계정·컴퓨터 이름과 화면의 계정 ID를 실행 중에 읽어 기록에서 뺌(파일에는 남기지 않음). 모두 기록에만 영향이 있고 번역은 그대로.",
+  "unknown_max_rows": 8000,
+  "unknown_save_sec": 15,
+  "unknown_quiet_sec": 8,
+  "unknown_exclude_names": [],
+  "unknown_exclude_account": true,
   "unknown_min_letters": 5,
   "max_line_height": 0.055,
   "_bottom_band_only_설명": "OV13(12-18): 경기장 전광판에도 뜨는 항목은 화면 아래 band(높이 비율) 안의 점수 띠 배너일 때만 덮음. S587 TOUCHDOWN, S617~S620 {n} YARD RECEPTION/RUSH/TOUCHDOWN/FIELD GOAL",
@@ -188,7 +194,10 @@
     "min_score": 0.95,
     "min_letters": 10,
     "exclude_regex": "touchdown|timeout|first ?down|field ?goal|interception|fumble|turnover|penalty|noise|safety|two.?point|extra ?point",
-    "exclude_ids": []
+    "exclude_ids": [
+      "S1562",
+      "S3849"
+    ]
   },
   "hotkeys": {
     "toggle": "ctrl+alt+K",
@@ -241,6 +250,13 @@
     "min_changed_tiles": 1,
     "full_screen_ratio": 0.6,
     "full_rescan_sec": 4,
+    "_second_read_설명": "옮겨 읽기(2026-12-23): 화면이 still_sec초 그대로면 원본을 1픽셀 옮겨 한 번 더 읽어 첫 읽기가 놓친 문구를 더함(같은 화면은 한 번만). 바뀌고 있는 타일이 motion_max 비율을 넘으면(경기 중) 안 읽음. enabled=false면 끔. full_skip_max_sec: 그림이 그대로면 주기 전체 다시 읽기(full_rescan_sec)를 건너뛰되 이 시간마다 한 번은 읽음(0=건너뛰지 않음).",
+    "second_read": {
+      "enabled": true,
+      "still_sec": 0.5,
+      "motion_max": 0.3
+    },
+    "full_skip_max_sec": 60,
     "_성능_설명": "OV14B: ocr_thread=true면 OCR을 작업 스레드에서(갱신 루프·단축키가 안 막힘, en·ko 엔진 동시). cpu_budget = 오버레이 프로세스 평균 CPU 상한(코어 수, 0=조절 안 함). 넘으면 그 타이머는 쉼. 화면이 멈춰 있다 바뀌면 cpu_burst_sec초 몫까지는 바로바로 읽음.",
     "ocr_thread": true,
     "cpu_budget": 0.8,

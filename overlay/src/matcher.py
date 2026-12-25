@@ -55,6 +55,7 @@ import difflib
 import hashlib
 import os
 import re
+import shutil
 import time
 import unicodedata
 from dataclasses import dataclass, field
@@ -185,6 +186,7 @@ class Entry:
     regex: re.Pattern | None = None
     skel: str = ""      # 숫자 틀 퍼지용(숫자 슬롯만 있을 때)
     punct: tuple = (0, 0)   # OV10: 틀 글자의 쌍점·빗금 수
+    bag: dict | None = None # 1223: 비교 키의 글자별 개수(비율 상한 계산용)
 
     @property
     def short(self) -> bool:
@@ -388,7 +390,7 @@ def degree_ok(cand: str, en: str) -> bool:
 
 
 # OVSET(2026-12-22) 고유명사·숫자 검사: 퍼지 비교에서 '다른 낱말 하나만 바뀐' 문구가 붙던 것을 막습니다.
-# 사용자 보고 세 건: 'FALSE START' → S2091 FIRST START(첫 선발), 'Rush for 1-5 Yards 5+ Times' → S1177 'Rush {n}+ Yards
+# 잘못 붙던 예: 'FALSE START' → S2091 FIRST START(첫 선발), 'Rush for 1-5 Yards 5+ Times' → S1177 'Rush {n}+ Yards
 # {n2} Times'(5야드 이상 달리기 5회), 'Brand Rep Jordan Unlocked'·'Play games with Jordan Brand gear…' → Oakley 항목.
 # - 고유명사 낱말(대소문자 섞인 글에서 대문자로 시작하고 소문자가 있는 3글자 이상 낱말, 문장 첫 낱말은 제외 — 단 낱말 60% 이상이
 #   대문자로 시작하는 제목꼴이면 첫 낱말도 포함): 양쪽 모두 상대 쪽에 짝이 있어야 함(언제나).
@@ -472,6 +474,311 @@ def popup_ok(c, en: str, r: float) -> bool:
     return token_overlap_ok(t, en, slack=1)
 
 
+# ---------------------------------------------------------------- 1223(2026-12-23) 낱말 검사
+# 글자 비율은 높은데 뜻이 다른 문구가 붙던 것을 막습니다. 원칙: 틀린 한글보다 영어가 낫다.
+#   'Opposing CB1 has…' ↛ HB1, 'PASS OFFENSE' ↛ PASS DEFENSE, 'PASSING TDS' ↛ PASSING YDS, 'NO PENALTIES' ↛ PENALTIES,
+#   'Unequipped' ↛ Equipped, 'CONTRACT' ↛ CONTRAST, 'Win two Super Bowls' ↛ Win the Super Bowl, 'Olave is…' ↛ Lamb is…
+# 방법: OCR 글과 사전 문구를 낱말끼리 짝지은 뒤 어긋난 짝만 봅니다.
+#   - 화면 쪽 낱말이 진짜 영어 낱말(words_en.txt)이면 다른 낱말로 봄(단수·복수와 -ed/-ing만 같은 말로 봄).
+#   - 진짜 낱말이 아니면(OCR이 깨뜨린 것) 비슷한지 보고 살림. 단 짝말(OPPOSITES)은 반대쪽보다 가까워야 함.
+#   - 포지션 약어(+번호)·숫자 낱말·짝말·부정어는 남거나 빠져도 거부.
+#   - OCR이 한 글자만 헷갈려 우연히 진짜 낱말이 된 것('Win the Came', 'DE THE GOAT')은 나머지 낱말이 둘 이상 맞으면 살림.
+WORDS_FILE = "words_en.txt"
+
+_POS = "QB HB RB FB WR TE OL LT LG RG RT DL LE RE DE DT LB MLB OLB LOLB ROLB CB FS SS DB EDGE MIKE SAM".split()
+_POS_RE = re.compile(r"^(" + "|".join(_POS) + r")(S?)(\d?)$")
+_POS_FIX = str.maketrans({"0": "O", "8": "B", "5": "S"})
+_NUMW = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8",
+         "nine": "9", "ten": "10", "twice": "2"}
+_NOT = {"no", "not", "never", "without", "dont", "cant", "wont", "cannot", "doesnt", "didnt", "isnt", "arent", "wasnt"}
+# 짝말 묶음: 한 묶음의 낱말은 서로 바뀌면 뜻이 달라짐
+OPPOSITES = [set(x.split()) for x in (
+    "offense defense", "offensive defensive", "on off", "in out", "home away", "win lose loss", "wins losses loses", "won lost",
+    "left right", "increase decrease reduce", "increased decreased reduced", "before after", "first last second third",
+    "enable disable", "enabled disabled", "show hide", "above below", "inside outside", "maximum minimum", "max min",
+    "with without", "pass run rush", "passing running rushing receiving", "kick punt", "buy sell", "add remove", "faster slower",
+    "higher lower", "more less fewer", "best worst", "better worse", "next previous", "tds yds ints td yd int", "zone man", "up down",
+    "high low", "user cpu", "afc nfc", "lock unlock", "locked unlocked", "equipped unequipped", "complete incomplete",
+    "short medium deep", "open close", "gain lose", "over under", "early late mid", "strong weak", "opoy oroy dpoy droy mvp opow dpow coy", "ko", "xp", "rac possession aggressive",
+    "your opposing opponent opponents opposition", "you cpu",
+    "touchdown field", "touchdowns interceptions fumbles", "slightly moderately significantly greatly", "weekly daily", "accept reject decline")]
+_CRIT = set().union(*OPPOSITES)
+_MILD = {"in", "on", "off", "out", "up", "down", "with", "over", "under", "first", "last", "second", "third", "before", "after", "next",
+         "open", "show", "add", "right", "left", "field", "high", "short", "deep", "early", "late", "man", "away", "your", "you"}
+_HARD = _NOT | {"cpu", "user"}      # 빠지면 언제나 다른 뜻
+# OCR이 서로 헷갈리는 글자(대문자·소문자 모양 섞음)
+_LOOK = {frozenset(p) for p in ("od oq oc og oe cg ce ef il it lt ij tf fp pr nh nm hm mw uv vw vy bd br bs hb gq rn ao ae ii "
+                                "gy gr kx kh dp ij jl zs").split() if len(set(p)) == 2}
+
+
+def load_words(path: str, entries=()) -> frozenset:
+    """영어 낱말 목록 + 사전 문구에 나온 낱말. 파일이 없으면(옛 배포판에 새 사전만 넣은 경우 등) 사전 낱말만 씀."""
+    ws = {w.lower() for e in entries if e.kind != "ignore" for w in re.findall(r"(?<![A-Za-z0-9])[A-Za-z]{4,}(?![A-Za-z0-9])", SLOT_RE.sub(" ", e.en))}
+    try:
+        with open(path, encoding="utf-8") as f:
+            ws |= {x.strip().lower() for x in f if x.strip()}
+    except OSError:
+        pass
+    return frozenset(ws | _CRIT | _NOT | set(_NUMW))
+
+
+class _CharBound:
+    """difflib quick_ratio와 같은 값(글자 종류별 개수의 겹침)을 사전 쪽 개수를 기억해 빠르게 구함."""
+
+    def __init__(self, k: str):
+        self.n = len(k); self.bag = {}
+        for ch in k:
+            self.bag[ch] = self.bag.get(ch, 0) + 1
+
+    def ratio(self, e) -> float:
+        b = e.bag
+        if b is None:
+            b = e.bag = {}
+            for ch in e.key:
+                b[ch] = b.get(ch, 0) + 1
+        m = 0
+        for ch, c in self.bag.items():
+            d = b.get(ch)
+            if d:
+                m += c if c < d else d
+        return 2.0 * m / (self.n + len(e.key))
+
+
+PIPE_STRICT = False      # False면 예전처럼 '12.0' = '| 2.0'으로 봄
+
+
+def pipe_num_ok(lt: str, e: Entry, m) -> bool:
+    """1223: 'CALLS | {d} YDS' 틀에서 세로줄을 못 찾았는데 숫자가 1로 시작하는 두 자리(12.0)면 덮지 않음.
+    OCR이 세로줄을 '1'로 붙여 읽은 것(| 2.0 → 12.0)인지, 세로줄을 빠뜨린 진짜 12.0인지 알 수 없어 틀린 숫자가 나올 수 있음.
+    뜻이 하나뿐인 것은 덮음: 111.6 = | 11.6(평균 100야드는 없음), 10.0 = | 0.0(아직 안 쓴 작전의 0.0)."""
+    if not PIPE_STRICT or "|" not in e.en:
+        return True
+    for i, name in enumerate(e.slots):
+        if not (is_num_slot(name) or is_dec_slot(name)) or not SLOT_RE.split(light(e.en))[2 * i].rstrip().endswith("|"):
+            continue
+        s = m.start(i + 1)
+        left = lt[:s].rstrip()
+        if left[-1:] in "|I!l1" and (len(left) == 1 or not left[-2:-1].isalnum()) and s > len(left):
+            continue                                     # 떨어져 있는 세로줄(또는 그것을 읽은 I·l·1)
+        if left[-1:] == "|" and s == len(left):
+            continue                                     # '|12.0'처럼 붙은 진짜 세로줄
+        whole = re.search(r"[\d.,OoIl|]*$", lt[:s]).group() + m.group(i + 1)
+        if re.match(r"[1Il][\dOo](?!\d)", whole) and not re.match(r"[1Il][0Oo]\.[0Oo]", whole):
+            return False
+    return True
+
+
+def _words(s: str, tmpl: bool = False) -> list[str]:
+    t = light(s).replace("'", "")
+    if tmpl:
+        t = re.sub(r"\{(?:n|d)\d*\}", " # ", t)
+        t = re.sub(r"\d[\d,.]*", " # ", t)
+    t = SLOT_RE.sub(" ", t)
+    return re.findall(r"[A-Za-z0-9#À-ɏ|!]+", re.sub(r"(?<![A-Za-z0-9])[|!]+|[|!]+(?![A-Za-z0-9])", " ", t))
+
+
+def _pos(w: str):
+    """포지션 약어면 '약어+번호'(QB1), 아니면 None. 소문자 낱말(re, le…)은 아님. OCR의 'DTI'=DT1, '0B'=QB도 읽음."""
+    if len(w) > 5 or sum(ch.islower() for ch in w) > (1 if w[-1:] in "sl" else 0):
+        return None
+    head = w[:-1] if len(w) > 2 and w[-1] in "Il|1!" else None
+    for x in ((head + "1") if head and head.upper().translate(_POS_FIX) in _POS else None, w):
+        if x is None:
+            continue
+        num = x[-1] if x[-1:].isdigit() and len(x) > 1 else ""
+        base = (x[:-1] if num else x).upper().translate(_POS_FIX)
+        base = {"OB": "QB"}.get(base, base)
+        if num and base in ("C", "K", "P", "S"):          # 한 글자 포지션은 번호가 있을 때만(C1, K2)
+            return base + num
+        m = _POS_RE.match(base + num)
+        if m:
+            return m.group(1) + m.group(3)
+    return None
+
+
+def _same_stem(a: str, b: str, single: bool) -> bool:
+    if a == b:
+        return True
+    s = lambda w: re.sub(r"(?<=[a-z]{2})ies$", "y", w) if w.endswith("ies") else re.sub(r"(?<=s|x|h)es$", "", w) if re.search(r"(ss|x|ch|sh)es$", w) \
+        else w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+    if s(a) == s(b):
+        return True
+    if single:
+        return False
+    v = lambda w: re.sub(r"(.)\1$", r"\1", re.sub(r"(ing|ed|e)$", "", s(w))) if len(w) > 4 else s(w)
+    if a[-2:] in ("ed", "ng") and b[-2:] in ("ed", "ng") and a[-2:] != b[-2:]:
+        return False
+    return v(a) == v(b) or {a, b} in ({"offense", "offensive"}, {"defense", "defensive"}, {"lineman", "linemen"})
+
+
+def _lookalike(a: str, b: str) -> bool:
+    """OCR 혼동 글자 하나 차이(같은 길이), 또는 rn/m·cl/d·vv/w·ii/n으로 갈라지거나 붙은 것."""
+    if len(a) == len(b):
+        d = [(x, y) for x, y in zip(a, b) if x != y]
+        return len(d) == 1 and frozenset(d[0]) in _LOOK
+    f = lambda w, n: w.replace("ivi", "m").replace("iv", n).replace("ly", n).replace("ij", "u").replace("lj", "u").replace("rn", "m") \
+        .replace("cl", "d").replace("vv", "w").replace("ii", "u" if n == "iv" else "n").replace("li", "h")
+    return f(a, "n") == f(b, "n") or f(a, "iv") == f(b, "iv")
+
+
+def _closeness(a: str, b: str) -> tuple:
+    """짝말 가르기용 비슷한 정도: (글자 비율, 자리별 헷갈리는 글자까지 본 비율). 'VDS'는 TDS·YDS와 비율이 같지만 V~Y라 YDS 쪽."""
+    pos = sum(1.0 if x == y else 0.6 if frozenset((x, y)) in _LOOK else 0.0 for x, y in zip(a, b)) / max(len(a), len(b), 1)
+    return round(ratio(a, b), 3), round(pos, 3)
+
+
+def _align(A: list, B: list) -> list:
+    """어긋난 구간의 낱말 짝짓기(순서 유지, 비슷한 것끼리). [(a 또는 None, b 또는 None)]"""
+    n, m = len(A), len(B)
+    if n * m > 400:
+        return [(x, None) for x in A] + [(None, y) for y in B]
+    cost = [[0.0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        for j in range(m + 1):
+            if i and j:
+                cost[i][j] = min(cost[i - 1][j - 1] + 1 - ratio(key(A[i - 1]), key(B[j - 1])), cost[i - 1][j] + 0.55, cost[i][j - 1] + 0.55)
+            elif i or j:
+                cost[i][j] = 0.55 * (i + j)
+    out = []; i, j = n, m
+    while i or j:
+        if i and j and abs(cost[i][j] - (cost[i - 1][j - 1] + 1 - ratio(key(A[i - 1]), key(B[j - 1])))) < 1e-9:
+            out.append((A[i - 1], B[j - 1])); i -= 1; j -= 1
+        elif i and abs(cost[i][j] - (cost[i - 1][j] + 0.55)) < 1e-9:
+            out.append((A[i - 1], None)); i -= 1
+        else:
+            out.append((None, B[j - 1])); j -= 1
+    return out[::-1]
+
+
+def words_ok(cand: str, en: str, vocab, tmpl: bool = False) -> bool:
+    """어긋난 낱말이 OCR 깨짐으로 설명되는지(True) 다른 낱말인지(False)."""
+    A, B = _words(cand, tmpl), _words(en, tmpl)
+    ka, kb = [key(x) for x in A], [key(x) for x in B]
+    nb = sum(1 for w in B if len(w) > 1 or w.isdigit())
+    single = nb <= 1
+    sm = difflib.SequenceMatcher(None, ka, kb, autojunk=False)
+    same = sum(1 for i, j, n in sm.get_matching_blocks() for k in range(n) if len(ka[i + k]) >= 2)
+    pairs = []
+    for op, i, j, k, l in sm.get_opcodes():
+        if op == "equal":
+            # 글자 키는 같아도 포지션 번호·낱말이 다를 수 있는 것(LT ↔ IT)은 드물어 보지 않음
+            continue
+        As, Bs = A[i:j], B[k:l]
+        if op == "insert" and nb >= 10 and same >= 8 and l == len(B) \
+                and not any((x.lower() in _CRIT and x.lower() not in _MILD) or x.lower() in _HARD for x in Bs):
+            continue                        # 긴 문장의 뒤가 잘림
+        if op == "insert" and k == 0 and l <= 2 and nb >= 5 and same >= 3 and not any(x.lower() in _CRIT or x.lower() in _HARD or _pos(x) for x in Bs):
+            continue                        # 앞의 한두 낱말을 못 읽음('[WEAR AND] TEAR CUSTOM OUT SAFETY')
+        if op == "delete" and nb >= 10 and j - i <= 3 and (i == 0 or j == len(A)) \
+                and not any(x.lower() in _CRIT or x.lower() in _NOT for x in As):
+            continue                        # 긴 문장 앞뒤에 제목 따위가 붙음('HOT STREAK With winning…')
+        if As and Bs and len(As) >= len(Bs) and len(Bs) <= 2 and len(As) <= 3 and ratio("".join(ka[i:j]), "".join(kb[k:l])) >= 0.85 \
+                and not any(x.lower() in vocab or _pos(x) or x.isdigit() for x in As):
+            continue                        # 조각 난 낱말들('RS COACHADJUSTMENTS')
+        if As and Bs and len(As) != len(Bs):
+            ja, jb = "".join(ka[i:j]), "".join(kb[k:l])
+            # 띄어쓰기만 다르거나(RUSHAiT ↔ RUSH ATT) 조금 깨져 붙은 것: 화면 쪽 진짜 낱말이 모두 사전 쪽 글자에 들어 있으면 인정
+            if ja == jb or (ratio(ja, jb) >= 0.8 and len(As) < len(Bs) and len(As) == 1 and As[0].lower() not in vocab and not _pos(As[0])) \
+                    or (len(Bs) == 1 and not any(_pos(x) or x.isdigit() for x in As)
+                        and (ratio(ja, jb) >= (0.9 if any(x.lower() in vocab for x in As) else 0.7)
+                             or (ratio(ja, jb) >= 0.8 and len(jb) >= 7 and jb.startswith(ka[i]) and jb.endswith(ka[j - 1]))      # 'Re iving' = Receiving
+                             or (nb >= 8 and len(jb) >= 7 and ratio(ja, jb) >= 0.55 and all(x in jb for x in ka[i:j])))):          # 'po re' = composure
+                if not any(b.lower() in _CRIT for b in Bs) or ratio(ja, jb) >= 0.8:
+                    continue
+        al_ = _align(As, Bs)
+        pairs += [(a, b, i == 0 and x == 0, (k == 0 and x == 0) or (l == len(B) and x == len(al_) - 1), op) for x, (a, b) in enumerate(al_)]
+    if not pairs:
+        return True
+    junk = any(a and a.lower() not in vocab and not a.isdigit() and not _pos(a) for a, *_ in pairs)
+    weak = lost = 0
+    for a, b, at_start, at_edge, op in pairs:
+        al, bl = (a or "").lower(), (b or "").lower()
+        pa, pb = (_pos(a) if a else None), (_pos(b) if b else None)
+        real = al in vocab and len(al) >= 2
+        if a and b and len(a) == 1 and len(b) > 1 and not a.isdigit() and a != "#":
+            a, al, pa, real = None, "", None, False      # 글자 하나로 뭉개진 낱말 = 못 읽은 것으로 봄
+        if b is None:                       # 화면 쪽에 남는 낱말
+            if len(pairs) == 1 and nb >= 3 and al in ("yds", "td", "tds") and a in (A[0], A[-1]):
+                continue                    # 옆 칸 단위가 붙음('Illegal Man Downfield YDS')
+            if pa and at_start and nb >= 4:
+                continue                    # 앞 칸 포지션이 붙음('LB Make hit-stick tackles')
+            if pa or al in _NOT or al in _CRIT or al in _NUMW:
+                return False
+            if real and al not in CONNECT and len(al) >= 2:
+                if nb < 5 or op != "delete" or a not in (A[0], A[-1]):
+                    return False
+            continue
+        if a is None:                       # 사전 쪽에서 빠진 낱말
+            if pb:
+                if nb < 12:
+                    return False
+            elif bl in _HARD or bl in _NUMW and bl != "one":
+                return False
+            elif bl in _CRIT:
+                if nb < 5 or at_edge and nb < 10 or bl not in _MILD and (nb < 10 or any(x.lower() in g for g in OPPOSITES if bl in g for x in A)):
+                    return False
+            elif b.isdigit():
+                if nb <= 6:
+                    return False
+            elif len(bl) >= (4 if nb >= 5 else 2) and bl not in CONNECT:
+                lost += 1
+                if not junk and (nb < 8 or at_edge and nb < 10):
+                    return False
+            continue
+        if pa or pb:
+            if pa and pb:
+                if pa != pb:
+                    return False
+            elif pa and not pb and _lookalike(al, bl) and same >= 2:
+                continue                    # 'DE THE GOAT' = BE
+            elif pa or real or ratio(al, bl) < 0.5:
+                return False
+            continue
+        xa, xb = _NUMW.get(al, a if a.isdigit() else None), _NUMW.get(bl, b if b.isdigit() else None)
+        if xa and xb:
+            if xa != xb:
+                return False
+            continue
+        if xa and al != "one" and al.isalpha() or xb and real or (xa == "1" and al == "one" and bl not in ("a", "an", "the", "i")):
+            return False
+        if a == "#" or b == "#":
+            return False
+        if _same_stem(al, bl, single):
+            continue
+        if al in _NOT or (bl in _NOT and real):
+            return False
+        if real:
+            if al in _CRIT and bl in _CRIT and any(al in g and bl in g for g in OPPOSITES):
+                return False
+            if _lookalike(al, bl) and same >= 2:
+                continue
+            if at_start and nb >= 3 and same >= 2 and len(al) >= 3 and bl.endswith(al) and len(bl) - len(al) <= 2:
+                continue                    # 줄 맨 앞 글자가 잘림('pen Call for Ball')
+            if same >= 2 and nb >= 4 and bl.startswith(al) and len(al) >= 4 and len(bl) - len(al) <= (3 if nb >= 10 else 2):
+                continue                    # 낱말 끝이 잘림('Pocket Protect Sudden Death' = Protector)
+            if al in CONNECT and bl in CONNECT and nb >= 6 and al not in _CRIT and bl not in _CRIT:
+                continue
+            if nb >= 10 and len(al) <= 3 and len(bl) <= 4 and bl not in _CRIT and ratio(al, bl) >= 0.33:
+                weak += 1                   # 긴 문장 속 짧은 낱말이 잘림(the → he·til)
+                continue
+            return False
+        r = ratio(key(a), key(b))
+        if bl in _CRIT:
+            c0 = _closeness(al, bl)
+            if any(_closeness(al, o) >= c0 for g in OPPOSITES if bl in g for o in g if o != bl):
+                return False
+        if bl not in vocab:                 # 양쪽 다 낱말 목록에 없음(이름·상표): 꽤 비슷해야 함
+            if r < 0.7 and not _lookalike(al, bl):
+                return False
+        elif r < 0.6 and a[0].isupper() and len(al) >= 3 and at_start and bl not in CONNECT and not _lookalike(al, bl):
+            return False                    # 문장 맨 앞 대문자 낱말이 안 닮음 = 이름일 수 있음(Olave ↛ Chase, JSN ↛ Jefferson)
+        elif r < 0.5 and not (len(bl) <= 3 and len(al) <= 3):
+            if a[0].isupper() and bl not in CONNECT:
+                return False
+            weak += 1
+    return weak <= nb // 6 and lost <= max(nb // 4, 1)
+
+
 # ---------------------------------------------------------------- 결과
 @dataclass
 class Match:
@@ -548,7 +855,10 @@ class Matcher:
         self.big_exclude = re.compile(bt.get("exclude_regex", r"touchdown"), re.I)
         self.big_exclude_ids = set(bt.get("exclude_ids", []))
         self.team_keys = {key(t): t for t in TEAMS}
+        self.private: set = set()       # 1223: unknown에 적지 않을 이름의 비교 키(메모리에만 둠)
+        self._priv_memo = (0, {})
         self.reload()
+        self._init_private()
 
     def _big_ok(self, e, r) -> bool:
         """OV16 A4: 큰 제목 줄을 이 항목으로 덮어도 되는지."""
@@ -558,8 +868,10 @@ class Matcher:
 
     # --- 사전
     def reload(self):
-        self.entries = load_dict(self.dict_path)
+        entries = load_dict(self.dict_path)        # 1223: 다 읽은 뒤에만 바꿈(쓰는 중인 파일을 읽다 실패해도 옛 사전으로 계속)
         self.mtime = os.path.getmtime(self.dict_path)
+        self.entries = entries
+        self.vocab = load_words(os.path.join(os.path.dirname(os.path.abspath(self.dict_path)), WORDS_FILE), entries)
         self.by_key = {}
         for e in self.entries:
             if e.kind != "template":
@@ -590,6 +902,52 @@ class Matcher:
         for e in self.entries:
             c[e.kind] = c.get(e.kind, 0) + 1
         return c
+
+    # --- 1223: 이름 제외(unknown 기록에만 영향, 번역에는 영향 없음)
+    def _init_private(self):
+        """unknown_exclude_names(사용자 설정) + 이 PC의 Windows 계정·컴퓨터 이름(실행 중 환경 변수에서 읽음)."""
+        env = [os.environ.get("USERNAME"), os.path.basename(os.environ.get("USERPROFILE") or ""), os.environ.get("COMPUTERNAME")]
+        for n in list(self.cfg.get("unknown_exclude_names", []) or []):
+            self.add_private(str(n), split=True)
+        if self.cfg.get("unknown_exclude_account", True):
+            for n in env:
+                self.add_private(n or "")
+
+    def add_private(self, name: str, split: bool = False):
+        """이름 하나를 더함. 흔한 영어 낱말(user, home…)과 4글자 미만은 게임 문구까지 막으므로 뺌. split: 이름의 낱말마다도 더함."""
+        for x in [name] + (name.split() if split else []) + re.findall(r"^[A-Za-z]{5,}(?=\d+$)", name.strip()):
+            k = key(x)
+            if len(k) >= 4 and x.strip().lower() not in self.vocab and key(x) not in self.team_keys:
+                self.private.add(k)
+
+    def _learn_private(self, text: str):
+        """계정 ID 표시 자리(privacy_zones)에서 읽은 '영문+숫자' 낱말 = 계정 이름. 다른 화면에 나와도 적지 않게 기억(파일에는 안 씀)."""
+        for w in light(text).split():
+            w = re.sub(r"^\W+|\W+$", "", w)
+            if len(w) >= 5 and re.search(r"[A-Za-z]{3}", w) and re.search(r"\d", w) and len(self.private) < 200:
+                self.add_private(w)
+
+    def _has_private(self, text: str) -> bool:
+        if not self.private:
+            return False
+        c = self._priv_memo
+        if c[0] != len(self.private) or len(c[1]) > 5000:      # 이름이 늘면 다시 판정
+            c = self._priv_memo = (len(self.private), {})
+        if text not in c[1]:
+            c[1][text] = self._private_hit(text)
+        return c[1][text]
+
+    def _private_hit(self, text: str) -> bool:
+        toks = [key(w) for w in re.findall(r"[^\s()\[\],:;/|]+", light(text))]
+        full = key(text)
+        for p in self.private:
+            if len(p) >= 8 and p in full:
+                return True
+            for i, t in enumerate(toks):
+                for c in (t, t + toks[i + 1] if i + 1 < len(toks) else t):
+                    if c == p or (len(p) >= 5 and _lookalike(c, p)) or (len(p) >= 7 and abs(len(c) - len(p)) <= 1 and ratio(c, p) >= 0.85):
+                        return True
+        return False
 
     # --- 후보
     def _in_privacy(self, box, W, H) -> bool:
@@ -964,24 +1322,25 @@ class Matcher:
             out.append((e, 1.0, e.ko))
         if not out:
             L = len(ck)
+            bound = _CharBound(ck)      # 1223 성능: 글자 구성만으로 구한 비율 상한(quick_ratio와 같은 값)을 후보마다 한 번 준비해 씀
             for e in self.plain:
                 n = len(e.key)
                 if n <= 4 or abs(n - L) > max(2, 0.3 * n):
                     continue
-                sm = difflib.SequenceMatcher(None, ck, e.key, autojunk=False)
                 th = threshold(n)
-                if sm.real_quick_ratio() < th or sm.quick_ratio() < th:
+                if 2.0 * min(n, L) / (n + L) < th or bound.ratio(e) < th:
                     continue
-                r = sm.ratio()
+                r = difflib.SequenceMatcher(None, ck, e.key, autojunk=False).ratio()
                 if r >= th and (((r >= 0.95 or token_overlap_ok(c.text, e.en)) and proper_ok(c.text, e.en, r))
                                 or popup_ok(c, e.en, r)) \
-                        and degree_ok(c.text, e.en) and negation_ok(c.text, e.en):
+                        and degree_ok(c.text, e.en) and negation_ok(c.text, e.en) \
+                        and words_ok(c.text, e.en, self.vocab):
                     out.append((e, r, e.ko))
         # 2) 틀
         lt = light(c.text)
         for e in self.templates:
             m = e.regex.match(lt)
-            if m:
+            if m and pipe_num_ok(lt, e, m):
                 ko, ok = self._fill_slots(e, list(m.groups()))
                 if ok:
                     out.append((e, 0.99, ko))
@@ -1006,7 +1365,8 @@ class Matcher:
                 if sm.real_quick_ratio() < th2 or sm.quick_ratio() < th2:    # OV14: 상한값이라 결과 같음(빠른 거르기)
                     continue
                 r = sm.ratio()
-                if r >= th2 and proper_ok(lt, e.en, r, nums=False):     # OVSET: 고유명사·대문자 낱말·범위 검사
+                if r >= th2 and proper_ok(lt, e.en, r, nums=False) \
+                        and words_ok(lt, e.en, self.vocab, tmpl=True):  # OVSET: 고유명사·대문자 낱말·범위 검사 / 1223: 낱말 검사
                     vals = self._aligned_nums(cs, e, sm, nums)
                     if vals is None:
                         continue
@@ -1021,7 +1381,10 @@ class Matcher:
         ok = []
         big = set()      # OV16 A4: 큰 제목 줄(max_line_height 초과 ~ big_titles.max_height 이하)
         for li, ln in enumerate(lines):
-            base_bad = self._in_privacy(ln.box, W, H) or looks_like_tag(ln.text) \
+            priv = self._in_privacy(ln.box, W, H)
+            if priv:
+                self._learn_private(ln.text)
+            base_bad = priv or looks_like_tag(ln.text) \
                 or getattr(ln, "src", "").endswith("-hangul")      # 보조 엔진의 한글 표시 줄(덮기 금지 정보만)
             th = self._tbox(ln)[1]
             bad = base_bad or th > self.max_line_h * H
@@ -1130,7 +1493,7 @@ class Matcher:
                 a, b = self._trim(ws)
                 parts.append(" ".join(w.text for w in ws[a:b]))
             text = light(" ".join(p for p in parts if p))
-            if not self._unknown_ok(text, force):
+            if not self._unknown_ok(text, force) or self._has_private(text):
                 continue
             if not force and self._hangul_glued(lines, ulines, g):
                 continue
@@ -1223,13 +1586,17 @@ class Matcher:
 # ---------------------------------------------------------------- unknown.tsv
 class UnknownStore:
     """unknown.tsv 누적 저장. 열: en, count, first_seen, last_seen, crop, source, key.
-    같은 key(숫자→#)는 합치고, 키가 0.92 이상 비슷하면 OCR 흔들림으로 보고 같은 항목으로 합칩니다."""
+    같은 key(숫자→#)는 합치고, 키가 0.92 이상 비슷하면 OCR 흔들림으로 보고 같은 항목으로 합칩니다.
+    1223: 저장은 save_sec초에 한 번으로 묶음. 파일이 잠겨 있어도(엑셀 등) 예외를 내지 않고 나중에 다시 씀.
+    max_rows줄을 넘으면 한 번만 나온 오래된 줄부터 지워 90%로 줄임. 지우기 전 파일은 unknown.tsv.old1~old3에 남김."""
     HDR = ["en", "count", "first_seen", "last_seen", "crop", "source", "key"]
 
     def __init__(self, path: str, crop_dir: str):
         self.path = path; self.crop_dir = crop_dir
         self.rows: dict[str, dict] = {}
         self.dirty = False
+        self.max_rows = 8000; self.save_sec = 15.0
+        self._t_save = -1e9; self._fails = 0
         self._present: set = set()       # 실시간: 직전 화면에 이미 있던 키(같은 장면 반복 계산 방지)
         if os.path.exists(path):
             with open(path, encoding="utf-8-sig", newline="") as f:
@@ -1241,6 +1608,11 @@ class UnknownStore:
                         if not row["count"].isdigit():      # 깨진 줄(예전 파일)은 건너뜀
                             continue
                         self.rows[row["key"]] = row
+
+    def configure(self, cfg: dict):
+        """설정: unknown_max_rows(0 = 제한 없음), unknown_save_sec."""
+        self.max_rows = int(cfg.get("unknown_max_rows", self.max_rows) or 0)
+        self.save_sec = float(cfg.get("unknown_save_sec", self.save_sec) or 0)
 
     @staticmethod
     def _clean(v) -> str:
@@ -1310,16 +1682,51 @@ class UnknownStore:
         image.crop((x0, y0, x1, y1)).convert("RGB").save(p)
         return os.path.relpath(p, os.path.dirname(self.path)).replace("\\", "/")
 
-    def save(self):
-        if not self.dirty:
-            return
+    def _write(self):
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8", newline="") as f:
             f.write("\t".join(self.HDR) + "\n")
             for r in sorted(self.rows.values(), key=lambda r: (-int(r["count"]), r["first_seen"])):
                 f.write("\t".join(self._clean(r[h]) for h in self.HDR) + "\n")
         os.replace(tmp, self.path)
+
+    def _trim(self):
+        """줄 수 상한. 지우기 전 내용을 먼저 파일로 쓰고 .old1(최근)~.old3으로 보존한 뒤에만 지움(보존에 실패하면 지우지 않음)."""
+        if not self.max_rows or len(self.rows) <= self.max_rows:
+            return
+        self._write()
+        for i in (2, 1):
+            if os.path.exists(f"{self.path}.old{i}"):
+                os.replace(f"{self.path}.old{i}", f"{self.path}.old{i + 1}")
+        shutil.copyfile(self.path, self.path + ".old1")
+        keep = int(self.max_rows * 0.9)
+        # 한 번만 나온 줄 먼저, 그 안에서 오래 안 보인 것 먼저. 지금 화면에 있는 줄은 남김
+        order = sorted(self.rows, key=lambda k: (k in self._present, int(self.rows[k]["count"]) > 1, self.rows[k]["last_seen"]))
+        n0 = len(self.rows)
+        for k in order[:n0 - keep]:
+            del self.rows[k]
+        self._fmemo = {}
+        print(f"[기록] unknown.tsv {n0}줄 → {len(self.rows)}줄로 정리(전 내용은 {os.path.basename(self.path)}.old1)", flush=True)
+
+    def save(self, force: bool = True) -> bool:
+        """force=False: 마지막 저장 뒤 save_sec초가 안 지났으면 미룸. 저장 실패는 예외를 내지 않음(False, 다음에 다시)."""
+        if not self.dirty:
+            return True
+        now = time.monotonic()
+        if not force and now - self._t_save < self.save_sec * (1 if not self._fails else min(8, 2 ** self._fails)):
+            return False
+        self._t_save = now
+        try:
+            self._trim()
+            self._write()
+        except OSError as e:
+            self._fails += 1
+            if self._fails <= 2 or self._fails % 50 == 0:
+                print(f"[기록] unknown.tsv를 지금 쓸 수 없어 나중에 다시 씀({self._fails}회): {e}", flush=True)
+            return False
+        self._fails = 0
         self.dirty = False
+        return True
 
 
 def load_config(path: str, data_dir: str | None = None) -> dict:

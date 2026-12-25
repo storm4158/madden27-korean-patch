@@ -11,7 +11,8 @@
   자막 글꼴(W1 install 안에서 fontchain.make_caption_font), installed.json의 game_version, 도우미 --stop 먼저,
   시작 등록(HKCU Run, W4 startup.py), 바탕화면 바로가기(KNOWNFOLDERID 셸 API), 오버레이 --check-ocr 안내.
   시작 메뉴 바로가기는 만들지 않는다(예전 시험판이 만든 것은 있으면 지움).
-  관리자 상승된 설치기에서 도우미·오버레이를 띄우지 않는다("자막 시험"만 일반 권한으로 띄움).
+  설치 전에 도우미가 켜져 있었거나 자동 대기를 골랐으면 끝난 뒤(취소·실패 포함) 일반 사용자 권한으로 다시 켠다
+  (관리자 권한 그대로 띄우지 않음: 탐색기를 거쳐 실행).
 
 시험용(숨김) 옵션:
   --data DIR --game-dir DIR --no-autodetect -j N --allow-running
@@ -24,7 +25,7 @@ import multiprocessing
 import os
 import sys
 
-APP_VERSION = '0.2.1'           # 버전은 이 한 줄에서만 바꾼다 (MaddenKR_Setup.spec·build_release.py가 이 줄을 읽음)
+APP_VERSION = '0.2.2'           # 버전은 이 한 줄에서만 바꾼다 (MaddenKR_Setup.spec·build_release.py가 이 줄을 읽음)
 APP_TITLE = 'Madden NFL 27 한글 패치'
 REPO_URL = 'https://github.com/storm4158/madden27-korean-patch'
 PROG_DIRNAME = 'MaddenKR'
@@ -55,7 +56,7 @@ if sys.stderr is None:
 
 INTEGRITY_HOWTO = ('스팀: 라이브러리 > Madden NFL 27 > 속성 > 설치된 파일 > [게임 파일 무결성 확인]\n'
                    '에픽: 라이브러리 > Madden NFL 27 > … > 관리 > [확인]   EA 앱: 내 컬렉션 > Madden NFL 27 > … > [복구]')
-WARN_01 = ('0.1을 설치했었다면 먼저 스팀/에픽(EA 앱) 무결성 검사를 하세요. 0.1이 바꾼 곳은 원본이 아니라서 '
+WARN_01 = ('0.2.0·0.2.1 위에는 그대로 설치하면 됩니다. 0.1을 설치했었다면 먼저 스팀/에픽(EA 앱) 무결성 검사를 하세요. 0.1이 바꾼 곳은 원본이 아니라서 '
            '이 설치기가 건너뜁니다(되돌리지 않음). 무결성 검사로 원본을 만든 뒤 설치하면 전부 한글이 됩니다.')
 RISK_TEXT = ('비공식 팬 번역입니다(EA·EA SPORTS·NFL과 무관). 게임 데이터 파일을 고치므로 사용 책임은 본인에게 있습니다. '
              '시험한 원본과 바이트까지 같은 곳만 바꾸고, 나머지는 건드리지 않습니다.')
@@ -76,10 +77,11 @@ OCR_TEXT = {
 }
 SKIP_KO = {'other': '원본이 아님(이전 패치 흔적·게임 업데이트·손상)', 'bundle': '짝 데이터가 맞지 않음(묶음 전체 건너뜀)',
            'requires': '선행 조건(기반 글꼴·바닥 글꼴) 불충족', 'build': '이 PC에서 만든 결과가 시험한 결과와 다름',
-           'alias': '사본 자리의 원본을 건너뜀'}
+           'alias': '사본 자리의 원본을 건너뜀',
+           'old': '이전 판의 한글을 그대로 둠(원본 백업이 없거나 새 데이터를 쓸 수 없음)'}
 EXTRA_STAGES = {'stop': '대기 프로그램 끄기', 'programs': '프로그램 설치', 'copy': '설치기 사본 만들기',
-                'finish': '마무리', 'remove': '프로그램 지우기', 'prep': '준비'}
-WRITING_STAGES = ('backup', 'write', 'check', 'captions', 'captions_revert', 'restore')
+                'finish': '마무리', 'helper': '대기 프로그램 켜기', 'remove': '프로그램 지우기', 'prep': '준비'}
+WRITING_STAGES = ('backup', 'undo', 'write', 'check', 'captions', 'captions_revert', 'restore')
 
 
 # ====================================================================== paths / environment
@@ -121,6 +123,45 @@ def is_admin():
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
     except Exception:
         return False
+
+
+def other_user():
+    """UAC를 다른 계정의 암호로 승인했는지: 이 프로그램의 사용자와 지금 Windows에 로그인한 사용자가 다르면 True.
+    알 수 없으면 None. (이름은 기록에 남기지 않는다)"""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        sec = ctypes.WinDLL('secur32')
+        buf = ctypes.create_unicode_buffer(512)
+        n = wintypes.ULONG(512)
+        if not sec.GetUserNameExW(2, buf, ctypes.byref(n)):          # NameSamCompatible: DOMAIN\\user
+            return None
+        me = buf.value
+        wts = ctypes.WinDLL('wtsapi32')
+        wts.WTSQuerySessionInformationW.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.c_int,
+                                                    ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.DWORD)]
+        wts.WTSFreeMemory.argtypes = [ctypes.c_void_p]
+
+        def q(cls):
+            p, ln = ctypes.c_void_p(), wintypes.DWORD()
+            if not wts.WTSQuerySessionInformationW(None, 0xFFFFFFFF, cls, ctypes.byref(p), ctypes.byref(ln)):
+                return ''
+            try:
+                return ctypes.wstring_at(p.value) if p.value else ''
+            finally:
+                wts.WTSFreeMemory(p)
+        user, dom = q(5), q(7)                                       # WTSUserName, WTSDomainName
+        if not user or not me:
+            return None
+        return me.lower() != ('%s\\%s' % (dom, user)).lower()
+    except Exception:      # noqa: BLE001
+        return None
+
+
+OTHER_USER_TEXT = ('지금 로그인한 Windows 계정과 다른 계정(관리자)으로 이 설치기가 실행됐습니다.\n\n'
+                   '이대로 설치하면 게임 글자는 한글이 되지만, 자막·오버레이 프로그램과 바탕화면 바로가기, 자동 대기, 원본 백업이 '
+                   '모두 그 관리자 계정에 들어가서 지금 계정에서는 자막과 오버레이가 뜨지 않습니다. 제거도 같은 관리자 계정으로 해야 합니다.\n\n'
+                   '권하는 방법: 관리자 계정으로 Windows에 로그인해서 설치하거나, 지금 계정을 잠시 관리자로 바꾼 뒤 다시 실행하세요.')
 
 
 def mb(n):
@@ -238,6 +279,9 @@ def clean_env():
     return env
 
 
+TEMP_LNKS = []
+
+
 def launch_unelevated(exe, args=(), log=None):
     """start a program with normal user rights. Not elevated: plain start. Elevated: through Explorer (a temporary
     shortcut opened by the desktop shell runs with the shell's normal token)."""
@@ -248,19 +292,20 @@ def launch_unelevated(exe, args=(), log=None):
                          creationflags=DETACHED_PROCESS)
         return 'direct'
     import subprocess as sp
-    lnk = os.path.join(tempfile.gettempdir(), 'MaddenKR_launch_%d.lnk' % os.getpid())
+    lnk = os.path.join(tempfile.gettempdir(), 'MaddenKR_launch_%d_%d.lnk' % (os.getpid(), len(TEMP_LNKS)))
     make_shortcut(lnk, exe, ' '.join(args), os.path.dirname(exe))
     windir = os.environ.get('WINDIR', r'C:\Windows')
     sp.Popen([os.path.join(windir, 'explorer.exe'), lnk], close_fds=True)
+    TEMP_LNKS.append(lnk)
     return 'explorer'
 
 
 OUR_EXES = ('maddenkr_captions.exe', 'maddenkr_helper.exe', 'maddenkr_overlay.exe')
 
 
-def kill_programs_under(folder, wait_ms=5000):
-    """terminate our own programs (by exe name AND path inside folder) that are still running, e.g. a caption
-    test window or an overlay started by hand. -> number terminated. Other copies elsewhere are not touched."""
+def our_programs(folder, act=None):
+    """our own programs (by exe name AND path inside folder) that are running -> [exe name]. act(kernel32, handle) is
+    called for each. Other copies elsewhere are not touched."""
     import ctypes
     from ctypes import wintypes
     k = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -284,7 +329,7 @@ def kill_programs_under(folder, wait_ms=5000):
     root = os.path.normcase(os.path.abspath(folder)) + os.sep
     snap = k.CreateToolhelp32Snapshot(2, 0)
     if not snap or snap == wintypes.HANDLE(-1).value:
-        return 0
+        return []
     pids = []
     try:
         e = PE()
@@ -292,13 +337,13 @@ def kill_programs_under(folder, wait_ms=5000):
         ok = k.Process32FirstW(snap, ctypes.byref(e))
         while ok:
             if e.szExeFile.lower() in OUR_EXES and e.th32ProcessID != os.getpid():
-                pids.append(e.th32ProcessID)
+                pids.append((e.th32ProcessID, e.szExeFile.lower()))
             ok = k.Process32NextW(snap, ctypes.byref(e))
     finally:
         k.CloseHandle(snap)
-    n = 0
-    for pid in pids:
-        h = k.OpenProcess(0x1000 | 0x0001 | 0x00100000, False, pid)   # QUERY_LIMITED | TERMINATE | SYNCHRONIZE
+    out = []
+    for pid, name in pids:
+        h = k.OpenProcess(0x1000 | (0x0001 | 0x00100000 if act else 0), False, pid)   # QUERY_LIMITED | TERMINATE | SYNCHRONIZE
         if not h:
             continue
         try:
@@ -308,12 +353,45 @@ def kill_programs_under(folder, wait_ms=5000):
                 continue
             if not os.path.normcase(os.path.abspath(buf.value)).startswith(root):
                 continue
-            if k.TerminateProcess(h, 1):
-                k.WaitForSingleObject(h, wait_ms)
-                n += 1
+            if act is None or act(k, h):
+                out.append(name)
         finally:
             k.CloseHandle(h)
-    return n
+    return out
+
+
+def kill_programs_under(folder, wait_ms=5000):
+    """terminate our own programs that still run from folder (a caption test, an overlay started by hand). -> number"""
+    def end(k, h):
+        if not k.TerminateProcess(h, 1):
+            return False
+        k.WaitForSingleObject(h, wait_ms)
+        return True
+    return len(our_programs(folder, end))
+
+
+def helper_running():
+    try:
+        return 'maddenkr_helper.exe' in our_programs(prog_root())
+    except OSError:
+        return False
+
+
+def start_helper(wait_s=10.0):
+    """start the installed waiting program with normal user rights. -> True when it is seen running"""
+    import time
+    exe = os.path.join(prog_root(), 'helper', 'MaddenKR_Helper.exe')
+    if not os.path.isfile(exe):
+        return False
+    if helper_running():
+        return True
+    launch_unelevated(exe, ['--background'])
+    t = time.monotonic() + wait_s
+    while time.monotonic() < t:
+        if helper_running():
+            return True
+        time.sleep(0.3)
+    return False
 
 
 def run_quiet(cmd, timeout=60):
@@ -389,21 +467,49 @@ def _rmtree(path):
     return not os.path.exists(path)
 
 
+def _rename(a, b, tries=6):
+    """os.rename; a virus scanner may hold a fresh file for a moment"""
+    import time
+    for i in range(tries):
+        try:
+            return os.rename(a, b)
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.4)
+
+
 def _swap_in(new_dir, dest):
-    """new_dir (complete) -> dest, replacing the old one. Raises OSError (e.g. a program in it is still running)."""
+    """new_dir (complete) -> dest, replacing the old one. Raises OSError (e.g. a program in it is still running); then the
+    old folder is still in place."""
     old = dest + '.old'
     if os.path.exists(old):
-        _rmtree(old)
+        if os.path.exists(dest):
+            _rmtree(old)
+        else:                                    # stopped between the two renames last time
+            _rename(old, dest)
     if os.path.exists(dest):
-        os.rename(dest, old)
+        _rename(dest, old)
     try:
-        os.rename(new_dir, dest)
+        _rename(new_dir, dest)
     except OSError:
         if os.path.exists(old) and not os.path.exists(dest):
-            os.rename(old, dest)
+            _rename(old, dest)
         raise
     if os.path.exists(old):
         _rmtree(old)
+
+
+def fail_text(ex):
+    """what to tell the user about a failed program step"""
+    import errno
+    import zipfile
+    import zlib
+    if isinstance(ex, (zipfile.BadZipFile, zlib.error, EOFError)):
+        return '받은 압축 파일이 손상됐습니다(%s). zip을 다시 받아 모두 푼 뒤 다시 설치하세요.' % ex
+    if isinstance(ex, OSError) and (ex.errno == errno.ENOSPC or getattr(ex, 'winerror', None) in (39, 112)):
+        return '디스크 공간이 부족합니다. 공간을 비우고 다시 설치하세요.'
+    return '%s\n실행 중인 자막 프로그램·오버레이·설치기 창을 닫고 다시 설치하세요.' % ex
 
 
 def zip_prefix(names, marker):
@@ -421,44 +527,38 @@ def zip_members(zip_path, prefix):
 
 
 def extract_folder(zip_path, prefix, dest, progress=None, done0=0, total=0, cancel=None):
-    """extract every member under prefix into dest (via dest.new + swap). -> bytes written"""
+    """extract every member under prefix into dest (via dest.new + swap). -> bytes written. On any failure dest is as it
+    was and dest.new is removed."""
     import shutil
     import zipfile
     new = dest + '.new'
     if os.path.exists(new):
         _rmtree(new)
-    os.makedirs(new)
-    root = os.path.abspath(new)
-    done = done0
-    with zipfile.ZipFile(zip_path) as z:
-        for info in z.infolist():
-            if not info.filename.startswith(prefix) or info.is_dir():
-                continue
-            rel = info.filename[len(prefix):]
-            out = os.path.abspath(os.path.join(new, *rel.split('/')))
-            if not out.startswith(root + os.sep):
-                raise OSError('압축 파일 안 경로가 올바르지 않습니다: %s' % info.filename)
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            with z.open(info) as src, open(out, 'wb') as dst:
-                shutil.copyfileobj(src, dst, 1 << 20)
-            done += info.file_size
-            if progress:
-                progress('programs', done, total)
-            if cancel is not None and cancel.is_set():
-                _rmtree(new)
-                raise InterruptedError
-    _swap_in(new, dest)
-    return done - done0
-
-
-def copy_tree_to(src, dest, skip_top=()):
-    """copy a folder (exe + _internal) to dest via dest.new + swap."""
-    import shutil
-    new = dest + '.new'
-    if os.path.exists(new):
+    try:
+        os.makedirs(new)
+        root = os.path.abspath(new)
+        done = done0
+        with zipfile.ZipFile(zip_path) as z:
+            for info in z.infolist():
+                if not info.filename.startswith(prefix) or info.is_dir():
+                    continue
+                rel = info.filename[len(prefix):]
+                out = os.path.abspath(os.path.join(new, *rel.split('/')))
+                if not out.startswith(root + os.sep):
+                    raise OSError('압축 파일 안 경로가 올바르지 않습니다: %s' % info.filename)
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                with z.open(info) as src, open(out, 'wb') as dst:
+                    shutil.copyfileobj(src, dst, 1 << 20)
+                done += info.file_size
+                if progress:
+                    progress('programs', done, total)
+                if cancel is not None and cancel.is_set():
+                    raise InterruptedError
+        _swap_in(new, dest)
+    except BaseException:
         _rmtree(new)
-    shutil.copytree(src, new, ignore=lambda d, names: [n for n in names if same_path(d, src) and n in skip_top])
-    _swap_in(new, dest)
+        raise
+    return done - done0
 
 
 def copy_big(src, dst, progress=None, stage='copy', done0=0, total=0, cancel=None):
@@ -487,7 +587,6 @@ def copy_big(src, dst, progress=None, stage='copy', done0=0, total=0, cancel=Non
                 progress(stage, done, total)
             if cancel is not None and cancel.is_set():
                 g.close()
-                os.remove(tmp)
                 raise InterruptedError
     shutil.copystat(src, tmp)
     os.replace(tmp, dst)
@@ -529,15 +628,9 @@ def schedule_delete(path):
 
 
 def mask_user(text):
-    prof = os.environ.get('USERPROFILE')
-    if prof and len(prof) > 3:           # do not put the Windows account name into a log that may be shared
-        import re
-        pat = re.escape(prof).replace(r'\\', r'[\\/]')
-        text = re.sub(pat, '%USERPROFILE%', text, flags=re.I)
-        user = os.path.basename(prof.rstrip('\\/'))
-        if len(user) > 2:
-            text = re.sub(r'(?<=[\\/])' + re.escape(user) + r'(?=[\\/])', '<사용자>', text, flags=re.I)
-    return text
+    """no Windows account name in a log that may be shared (same rules as the record file)"""
+    from krpatch.report import mask_text
+    return mask_text(text)
 
 
 # ---------------------------------------------------------------------- window snapshot (test option --shots)
@@ -616,6 +709,7 @@ class Sources:
         self.inst_helper = os.path.isfile(os.path.join(pr, 'helper', 'MaddenKR_Helper.exe'))
         self.inst_overlay = os.path.isfile(os.path.join(pr, 'overlay', 'MaddenKR_Overlay.exe'))
         self.inst_wmx = self._f(os.path.join(pr, 'setup', 'data', 'captions.wmx'))
+        self.inst_krp = self._f(os.path.join(pr, 'setup', 'data', 'text.krp'))      # the version that is installed now
 
     @staticmethod
     def _f(p):
@@ -650,34 +744,66 @@ class Finisher:
         self.steps = []
         self.pr = prog_root()
         self.ocr = None
+        self.was_running = False
+        self.cancelled = False
 
     def step(self, name, status, text):
         self.steps.append(dict(name=name, status=status, text=text))
         self.log(('  ✓ ' if status == 'ok' else '  ✗ ' if status == 'fail' else '  - ') + '%s: %s' % (name, text))
 
     def stop_helper(self):
+        self.was_running = helper_running()
         exe = os.path.join(self.pr, 'helper', 'MaddenKR_Helper.exe')
-        if os.path.isfile(exe):
+        if os.path.isfile(exe) and self.was_running:
             self.progress('stop', 0, 1)
-            rc = run_quiet([exe, '--stop'], timeout=30)
-            self.step('대기 프로그램 끄기', 'ok' if rc in (0, 1) else 'fail',
-                      '설치된 대기 프로그램(과 자막·오버레이)을 껐습니다.' if rc in (0, 1) else
-                      '대기 프로그램을 끄지 못했습니다(코드 %s).' % rc)
-            self.progress('stop', 1, 1)
+            run_quiet([exe, '--stop'], timeout=30)
         if os.path.isdir(self.pr) and not self.src.from_install:
             try:
-                n = kill_programs_under(self.pr)
-                if n:
-                    self.step('실행 중인 프로그램 끄기', 'ok', '설치 폴더에서 실행 중이던 프로그램 %d개를 껐습니다.' % n)
+                kill_programs_under(self.pr)
+                left = our_programs(self.pr)
             except OSError:
-                pass
+                left = []
+            if left:
+                self.step('대기 프로그램 끄기', 'fail', '끄지 못한 프로그램이 있습니다: %s' % ', '.join(sorted(set(left))))
+            elif self.was_running:
+                self.step('대기 프로그램 끄기', 'ok', '설치된 대기 프로그램(과 자막·오버레이)을 껐습니다.')
+        self.progress('stop', 1, 1)
+
+    def restart_helper(self):
+        """설치 전에 켜져 있었거나 자동 대기를 골랐으면 켜 둔다(취소·실패 때도)."""
+        if not self.need_helper() or not (self.was_running or self.opts['startup']):
+            return
+        if not os.path.isfile(os.path.join(self.pr, 'helper', 'MaddenKR_Helper.exe')):
+            return
+        self.progress('helper', 0, 1)
+        try:
+            ok = start_helper()
+        except OSError:
+            ok = False
+        self.step('대기 프로그램 켜기', 'ok' if ok else 'fail',
+                  '켰습니다. 이제 게임을 켜면 자막·오버레이가 뜹니다.' if ok else
+                  '켜지 못했습니다. 바탕화면 바로가기로 켜거나 Windows에 다시 로그인하세요.')
+        self.progress('helper', 1, 1)
 
     def need_helper(self):
         return self.opts['captions'] or self.opts['overlay']
 
+    def failed(self):
+        """names of the steps that did not work (missing OCR is only advice)"""
+        return [s['name'] for s in self.steps if s['status'] == 'fail' and s['name'] != '영어 문자 인식(OCR)']
+
     def run(self, res):
+        """never raises: the game files are already done, so a problem here is a failed step, not a failed install"""
+        try:
+            self.stop_helper()
+            self._run(res)
+        except Exception as ex:          # noqa: BLE001
+            self.step('마무리', 'fail', '%s: %s' % (type(ex).__name__, ex))
+        self.save_state(res)
+        self.restart_helper()
+
+    def _run(self, res):
         o = self.opts
-        self.stop_helper()
         # ---- programs (captions + helper, overlay)
         if self.src.from_install:
             self.step('프로그램 파일', 'skip', '설치된 사본에서 실행 중이라 프로그램 파일은 그대로 둡니다.')
@@ -708,10 +834,11 @@ class Finisher:
                     done += n
                     self.step(name, 'ok', '%s (%s)' % (dest, mb(n)))
                 except InterruptedError:
-                    self.step(name, 'fail', '취소했습니다.')
-                    return
-                except OSError as ex:
-                    self.step(name, 'fail', '설치하지 못했습니다: %s\n실행 중인 자막 프로그램·오버레이를 끄고 다시 설치하세요.' % ex)
+                    self.cancelled = True
+                    self.step(name, 'fail', '취소해서 바꾸지 않았습니다(예전 것이 있으면 그대로 있습니다).')
+                    break
+                except Exception as ex:      # noqa: BLE001 - OSError, damaged zip ...
+                    self.step(name, 'fail', '설치하지 못했습니다(예전 것이 있으면 그대로 있습니다): %s' % fail_text(ex))
             if not o['overlay'] and os.path.isdir(os.path.join(self.pr, 'overlay')):
                 ok = _rmtree(os.path.join(self.pr, 'overlay'))
                 self.step('화면 번역 오버레이', 'ok' if ok else 'fail',
@@ -720,7 +847,10 @@ class Finisher:
                 for sub in ('captions', 'helper'):
                     if os.path.isdir(os.path.join(self.pr, sub)):
                         _rmtree(os.path.join(self.pr, sub))
-            self.copy_setup()
+            if self.cancelled:
+                self.step('설치기 사본', 'fail', '취소해서 만들지 않았습니다.')
+            else:
+                self.copy_setup()
         # ---- helper settings (%LOCALAPPDATA%\MaddenKR\helper.json)
         if self.need_helper():
             self.write_helper_json()
@@ -765,8 +895,6 @@ class Finisher:
         # ---- overlay OCR check
         if o['overlay']:
             self.check_ocr()
-        # ---- state (installed.json)
-        self.save_state(res)
 
     def is_steam(self):
         g = self.game
@@ -780,23 +908,45 @@ class Finisher:
         if not getattr(sys, 'frozen', False):
             self.step('설치기 사본', 'skip', '개발 실행이라 설치기 사본은 만들지 않습니다.')
             return
+        # everything goes into setup.new first: the old copy (needed for an uninstall) stays until the new one is complete
+        import shutil
+        new = dest + '.new'
         try:
-            copy_tree_to(app_dir(), dest, skip_top=('data',))      # README·NOTICE·licenses go along
+            _rmtree(new)
+            src = app_dir()
+            shutil.copytree(src, new, ignore=lambda d, names: [n for n in names if same_path(d, src) and n == 'data'])
             files = [f for f in (self.src.krp, self.src.wmx) if f]
             total = sum(os.path.getsize(f) for f in files)
             done = 0
             for f in files:
-                copy_big(f, os.path.join(dest, 'data', os.path.basename(f)), self.progress, 'copy', done, total,
-                         self.cancel)
+                out = os.path.join(new, 'data', os.path.basename(f))
+                self.reuse(f, os.path.join(dest, 'data', os.path.basename(f)), out)
+                copy_big(f, out, self.progress, 'copy', done, total, self.cancel)
                 done += os.path.getsize(f)
+            _swap_in(new, dest)
             self.step('설치기 사본', 'ok', '%s (제거·수리용, 자막 제거용 데이터 %s 포함)' % (dest, mb(total)))
         except InterruptedError:
-            self.step('설치기 사본', 'fail', '취소했습니다.')
-        except OSError as ex:
-            self.step('설치기 사본', 'fail', '만들지 못했습니다: %s (받은 압축 파일의 설치기로도 제거할 수 있습니다)' % ex)
+            self.cancelled = True
+            self.step('설치기 사본', 'fail', '취소했습니다(예전 사본은 그대로).')
+        except Exception as ex:      # noqa: BLE001
+            self.step('설치기 사본', 'fail', '만들지 못했습니다(예전 사본은 그대로, 받은 압축 파일의 설치기로도 제거할 수 있습니다): %s' % fail_text(ex))
+        finally:
+            _rmtree(new)
+
+    @staticmethod
+    def reuse(src, have, out):
+        """the big caption data is usually unchanged: link the present copy instead of writing 570 MB again (copy_big then
+        sees the same size and time and skips it)"""
+        try:
+            a, b = os.stat(src), os.stat(have)
+            if a.st_size == b.st_size and int(a.st_mtime) == int(b.st_mtime):
+                os.makedirs(os.path.dirname(out), exist_ok=True)
+                os.link(have, out)
+        except OSError:
+            pass
 
     def remove_legacy_startmenu(self):
-        """시작 메뉴 바로가기는 만들지 않는다(사용자 결정 12-18). 예전 시험판이 만든 것이 있으면 지우기만 한다."""
+        """시작 메뉴 바로가기는 만들지 않는다. 예전 시험판이 만든 것이 있으면 지우기만 한다."""
         remove_legacy_startmenu()
 
     def write_helper_json(self):
@@ -874,13 +1024,15 @@ def remove_programs(log, keep_setup=False):
     pr = prog_root()
     exe = os.path.join(pr, 'helper', 'MaddenKR_Helper.exe')
     if os.path.isfile(exe):
-        rc = run_quiet([exe, '--stop'], timeout=30)
-        st('대기 프로그램 끄기', 'ok' if rc in (0, 1) else 'fail', '껐습니다.' if rc in (0, 1) else '코드 %s' % rc)
+        run_quiet([exe, '--stop'], timeout=30)
     if os.path.isdir(pr):
         try:
             n = kill_programs_under(pr)
-            if n:
-                st('실행 중인 프로그램 끄기', 'ok', '자막·오버레이 등 %d개를 껐습니다.' % n)
+            left = our_programs(pr)
+            if left:
+                st('프로그램 끄기', 'fail', '끄지 못했습니다: %s' % ', '.join(sorted(set(left))))
+            elif n:
+                st('프로그램 끄기', 'ok', '대기 프로그램·자막·오버레이를 껐습니다.')
         except OSError:
             pass
     try:
@@ -908,6 +1060,9 @@ def remove_programs(log, keep_setup=False):
         if os.path.isdir(d):
             ok = _rmtree(d)
             st('프로그램 폴더', 'ok' if ok else 'fail', ('지웠습니다: ' if ok else '지우지 못했습니다(실행 중?): ') + sub)
+    for sub in ('captions', 'helper', 'overlay', 'setup'):          # leftovers of an interrupted installation
+        for ext in ('.new', '.old'):
+            _rmtree(os.path.join(pr, sub + ext))
     for p in (os.path.join(user_root(), 'helper.json'), os.path.join(user_root(), 'fonts')):
         if os.path.isdir(p):
             _rmtree(p)
@@ -919,7 +1074,7 @@ def remove_programs(log, keep_setup=False):
     setup = os.path.join(pr, 'setup')
     if os.path.isdir(setup):
         if keep_setup:
-            st('설치기 사본', 'skip', '되돌리지 못한 곳이 있어 남겨 둡니다(다시 제거할 때 사용): %s' % setup)
+            st('설치기 사본', 'skip', '확인이 더 필요한 곳이 있어 남겨 둡니다(다시 제거할 때 사용): %s' % setup)
         elif running_from_install():
             pending = pr
             st('설치기 사본', 'ok', '이 창을 닫으면 지웁니다: %s' % setup)
@@ -947,7 +1102,7 @@ def purge_user_data(log):
         except OSError:
             pass
     purge(paths, logs=True)
-    left = os.path.isdir(paths.root)
+    left = os.path.isdir(paths.root) and any(n not in ('state',) for n in os.listdir(paths.root))
     log('  ✓ 설정·기록: %s' % ('지웠습니다.' if not left else '일부 남았습니다: %s' % paths.root))
     return not left
 
@@ -1061,6 +1216,9 @@ class App:
             getattr(self, 'build_' + name)(f)
         root.protocol('WM_DELETE_WINDOW', self.on_close)
         self.log('설치 프로그램 %s 시작 (%s)%s' % (APP_VERSION, self.started, ' · 관리자 권한' if is_admin() else ''))
+        self.other_user = other_user()
+        if self.other_user:
+            self.log('주의: 로그인한 계정과 다른 관리자 계정으로 실행됐습니다.')
         self.show('start')
         root.after(80, self.pump)
         root.after(150, self.refresh)
@@ -1122,7 +1280,7 @@ class App:
         kw = dict(game_dir=game_dir if game_dir is not None else self.game_dir,
                   jobs=self.args.jobs, on_progress=lambda s, d, t: put(('progress', s, d, t)),
                   on_log=lambda text: put(('log', text)), cancel=self.cancel, allow_running=self.args.allow_running,
-                  wmx_engine=self.engine)
+                  wmx_engine=self.engine, old_krps=[self.src.inst_krp] if self.src.inst_krp else [])
         return Patcher(krp_path=self.src.krp if krp else None, wmx_path=wmx_path if wmx_path is not None else self.src.wmx,
                        **kw)
 
@@ -1345,8 +1503,11 @@ class App:
         self.sv['state'].set(self.state_text(rep.get('status') or {}))
         self.sv['data'].set(self.data_text())
         probs = [p for p in rep.get('problems') or [] if p.code not in ('version',)]
-        self.sv['problems'].set('\n'.join('• ' + p.text for p in probs) or '없음')
-        self.lbl_problems.configure(style='Err.TLabel' if probs else 'Ok.TLabel')
+        texts = ['• ' + p.text for p in probs]
+        if self.other_user:
+            texts.insert(0, '• 로그인한 계정과 다른 관리자 계정으로 실행됐습니다. 자막·오버레이가 지금 계정에는 설치되지 않습니다.')
+        self.sv['problems'].set('\n'.join(texts) or '없음')
+        self.lbl_problems.configure(style='Err.TLabel' if texts else 'Ok.TLabel')
         self.log('게임 폴더: %s (%s, 버전 %s)' % (g.game_dir, how, g.game_version or '알 수 없음'))
         for p in probs:
             self.log('  확인 사항: ' + p.text)
@@ -1441,7 +1602,7 @@ class App:
             self.cb['overlay'].configure(state='disabled')
             self.d_ov.configure(text='오버레이 파일(%s)이 없어 설치할 수 없습니다.' % OVERLAY_ZIP, style='Warn.TLabel')
         elif not self.auto_mode and getattr(self, '_ov_init', None) is None:
-            # 기본 켬(사용자 결정 12-18). 다시 설치할 때는 지난번 선택을 따름(프로그램은 설치됐는데 오버레이가 없으면 끔)
+            # 기본 켬. 다시 설치할 때는 지난번 선택을 따름(프로그램은 설치됐는데 오버레이가 없으면 끔)
             comps = ((((self.status or {}).get('status') or {}).get('installed') or {}).get('components') or {})
             if comps.get('programs') and not (comps.get('overlay') or {}).get('installed') and not s.inst_overlay:
                 self.cv['overlay'].set(False)
@@ -1502,8 +1663,18 @@ class App:
             widget.insert('end', t, tag or ())
         widget.configure(state='disabled')
 
+    def ok_other_user(self, what):
+        """다른 관리자 계정이면 분명히 알리고 묻는다(기본: 멈춤)."""
+        if not self.other_user or self.auto_mode:
+            return True
+        from tkinter import messagebox
+        go = messagebox.askyesno('다른 계정으로 실행됨', '%s\n\n그래도 %s할까요?' % (OTHER_USER_TEXT, what), icon='warning',
+                                 default='no', parent=self.root)
+        self.log('다른 관리자 계정 안내: %s' % ('계속하기로 함' if go else '멈춤'))
+        return go
+
     def do_scan(self):
-        if self.busy:
+        if self.busy or not self.ok_other_user('설치'):
             return
         o = self.opts()
         comps = tuple(c for c in ('text', 'captions') if o[c])
@@ -1572,6 +1743,8 @@ class App:
             else:
                 P.append(('  쓸 곳 %s · 이미 적용 %s · 건너뜀 %s  (전체 %s)\n' % (fmt(t.get('applied')), fmt(t.get('already')),
                                                                      fmt(t.get('skipped_total')), fmt(t.get('total'))), None))
+                if t.get('upgraded') or t.get('old_undone'):
+                    P.append(('  이전 판의 한글 %s곳을 원본으로 되돌린 뒤 새 한글로 바꿉니다.\n' % fmt(t.get('old_undone')), 'small'))
                 for k, n in sorted((t.get('skipped') or {}).items(), key=lambda kv: -kv[1]):
                     P.append(('    건너뜀 %s곳: %s\n' % (fmt(n), SKIP_KO.get(k, k)), 'small'))
                 if t.get('relocated'):
@@ -1669,6 +1842,7 @@ class App:
         self.pg_stage.set('')
         self.show('progress')
         self.log('== 설치 시작 ==')
+        self.pending_delete = None
         font_path = os.path.join(user_root(), 'fonts', CAPTION_FONT_NAME) if o['captions'] else None
 
         def work():
@@ -1702,6 +1876,8 @@ class App:
                            lambda s, d, t: self.q.put(('progress', s, d, t)), self.cancel)
             fin.run(res)
             res['programs'] = fin.steps
+            res['programs_failed'] = fin.failed()
+            res['programs_cancelled'] = fin.cancelled
             res['ocr'] = fin.ocr
             return res
         self.start('install', work)
@@ -1787,6 +1963,11 @@ class App:
             title, text, level = '취소됨', res['cancelled'], 'warn'
         else:
             title, text, level = msg.get('title') or '완료', msg.get('text') or '', msg.get('level') or 'ok'
+            bad = res.get('programs_failed')
+            if installing and bad:
+                level = 'error' if level == 'error' else 'warn'
+                title = '게임은 적용, 프로그램은 %s' % ('취소됨' if res.get('programs_cancelled') else '일부 실패')
+                text = '게임 파일: %s  프로그램: %s. 아래 ✗ 줄을 보고 이 설치기를 다시 실행하세요.' % (text, ', '.join(bad))
         self.rs_title.configure(text=title, foreground={'ok': '#1b6e20', 'warn': '#8a4b00'}.get(level, '#b00020'))
         self.rs_text.configure(text=text)
         t = res.get('text') or {}
@@ -1799,13 +1980,19 @@ class App:
             if c.get('selected') and not c.get('missing_data'):
                 rows.append(('자막 표식', fmt(c.get('applied')), fmt(c.get('already')), fmt(c.get('skipped')), '-'))
         else:
-            rows = [('', '되돌림', '남김')]
+            rows = [('', '되돌림', '남김', '확인 못 함')]
             if t.get('selected'):
-                rows.append(('게임 글자', fmt(t.get('restored')), fmt((t.get('kept') or 0) + (t.get('no_backup') or 0))))
+                rows.append(('게임 글자', fmt(t.get('restored')), fmt((t.get('kept') or 0) + (t.get('no_backup') or 0)),
+                             fmt(t.get('unknown'))))
             if c.get('selected') and not c.get('missing_data'):
-                rows.append(('자막 표식', fmt(c.get('reverted')), '-' if not c.get('error') else '확인 필요'))
+                rows.append(('자막 표식', fmt(c.get('reverted')), fmt(c.get('masked_no_backup')) if not c.get('error') else '확인 필요',
+                             fmt(c.get('unknown'))))
         self.table(rows if len(rows) > 1 else [])
         P = []
+        if not installing and msg.get('code') == 'unverified':
+            P.append(('다음에 할 일\n', 'h'))
+            P.append(('  1) 스토어에서 게임 파일 무결성 검사를 합니다.\n  2) 이 설치기의 제거 화면에서 "무결성 검사를 방금 마쳤습니다"를 체크하고 '
+                      '다시 제거하면 백업과 설치기 사본까지 정리합니다.\n', 'warn'))
         if installing and t.get('skipped'):
             P.append(('건너뛴 이유\n', 'h'))
             for k, n in sorted(t['skipped'].items(), key=lambda kv: -kv[1]):
@@ -1829,15 +2016,18 @@ class App:
         if installing and not res.get('error') and not res.get('cancelled'):
             have_helper = any(s['name'] == '대기 프로그램' and s['status'] == 'ok' for s in steps) or \
                 os.path.isfile(os.path.join(prog_root(), 'helper', 'MaddenKR_Helper.exe'))
-            if have_helper:
+            if have_helper and not res.get('programs_failed'):
                 opts = (self.scan_res or {}).get('opts') or {}
                 how = []
-                if opts.get('shortcut'):
+                on = any(s['name'] == '대기 프로그램 켜기' and s['status'] == 'ok' for s in steps)
+                if on:
+                    how.append('대기 프로그램이 켜져 있으니 게임을 그냥 켜면 됩니다')
+                if opts.get('shortcut') and not on:
                     how.append('바탕화면의 "%s" 바로가기로 시작하세요' % SHORTCUT_NAME)
                 if opts.get('startup'):
                     how.append('다음 로그인부터는 자동으로 대기합니다')
-                P.append(('\n프로그램 설치 완료 — %s. 게임이 업데이트되면 이 설치기를 다시 실행하세요. '
-                          '(대기 프로그램은 지금 띄우지 않습니다)\n' % ', '.join(how or ['게임을 실행하세요']), 'h'))
+                P.append(('\n프로그램 설치 완료 — %s. 게임이 업데이트되면 이 설치기를 다시 실행하세요.\n'
+                          % ', '.join(how or ['바로가기나 대기 프로그램을 켠 뒤 게임을 실행하세요']), 'h'))
         if not installing and not res.get('error'):
             pg = getattr(self, 'purged', None)
             P.append(('\n설정·기록: %s\n' % ('지웠습니다' if pg else '남겨 두었습니다 (%s)' % user_root() if pg is None else
@@ -1898,6 +2088,9 @@ class App:
                         variable=self.un_purge).pack(anchor='w', pady=(4, 0))
         self.wrap(f, '체크하지 않으면 %s 아래의 설정·기록을 남겨 둡니다(다시 설치하면 그대로 씀).' % user_root(), 'Small.TLabel',
                   padx=(24, 0))
+        self.un_verified = self.tk.BooleanVar(value=False)
+        ttk.Checkbutton(f, text='게임 파일 무결성 검사를 방금 마쳤습니다 (확인 못 한 곳이 있어도 백업과 설치기 사본까지 정리)',
+                        variable=self.un_verified).pack(anchor='w', pady=(6, 0))
         self.wrap(f, '\n완전히 원래대로 돌리는 다른 방법: ' + INTEGRITY_HOWTO.replace('\n', '  /  '), 'Small.TLabel')
         bb = ttk.Frame(f)
         bb.pack(fill='x', side='bottom', pady=(8, 0))
@@ -1924,8 +2117,9 @@ class App:
             self.root.after(300, lambda: (self.snap('uninstall'), self.do_uninstall()))
 
     def do_uninstall(self):
-        if self.busy:
+        if self.busy or not self.ok_other_user('제거'):
             return
+        verified = self.un_verified.get()
         purge = self.un_purge.get()
         if not self.auto_mode:
             from tkinter import messagebox
@@ -1943,12 +2137,21 @@ class App:
         def work():
             # stop the helper first (it may start the caption program while we work)
             exe = os.path.join(prog_root(), 'helper', 'MaddenKR_Helper.exe')
-            if os.path.isfile(exe):
+            was_on = helper_running()
+            if os.path.isfile(exe) and was_on:
                 self.q.put(('progress', 'stop', 0, 1))
                 run_quiet([exe, '--stop'], timeout=30)
             p = self.make_patcher(wmx_path=wmx or '')
             self.patcher = p
-            res = p.uninstall(components=('text', 'captions'))
+            try:
+                res = p.uninstall(components=('text', 'captions'), verified=verified)
+            except BaseException:
+                if was_on:                       # cancelled / failed: the programs are still installed
+                    try:
+                        start_helper()
+                    except OSError:
+                        pass
+                raise
             clean_work(p.paths)                  # a cancelled install may have left its temporary build folder
             complete = (res.get('message') or {}).get('code') == 'complete'
             self.q.put(('progress', 'remove', 0, 1))
@@ -1960,7 +2163,7 @@ class App:
                 if complete:
                     purged = purge_user_data(lambda t: self.q.put(('log', t)))
                 else:
-                    self.q.put(('log', '되돌리지 못한 곳이 있어 설정·기록·백업은 지우지 않았습니다.'))
+                    self.q.put(('log', '되돌리지 못했거나 확인하지 못한 곳이 있어 설정·기록·백업은 지우지 않았습니다.'))
                     purged = False
             else:
                 try:
@@ -2059,6 +2262,11 @@ class App:
                 f.write(mask_user('\n'.join(self.lines)) + '\n')
         except OSError:
             pass
+        for lnk in TEMP_LNKS:
+            try:
+                os.remove(lnk)
+            except OSError:
+                pass
         if self.pending_delete:
             try:
                 schedule_delete(self.pending_delete)

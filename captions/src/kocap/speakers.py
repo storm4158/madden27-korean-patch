@@ -2,7 +2,7 @@
 
 C = play-by-play caster (tv: Brandon Gaudin, broadcast: Kate Scott), A = analyst (tv: Charles Davis, broadcast:
 Brock Huard).  Times are seconds from the start of the clip audio.  Built offline (speaker analysis, CAP5) into
-tools/captions/speaker.tsv:
+speaker.tsv:
     clip_id <TAB> segments <TAB> source <TAB> conf
     tv/secondary/bpost_x/v00    0.00-5.60:C;5.60-12.03:A    audio    0.97
 Loaded in a background thread (no heavy dependencies); get() returns None until loaded, for clips without a row and

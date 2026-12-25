@@ -36,7 +36,9 @@ import time
 from ctypes import wintypes
 
 sys.dont_write_bytecode = True
-VERSION = '0.2.0'
+if not getattr(sys, 'frozen', False):      # source run: app_version.py is one folder up (the build bundles it)
+    sys.path.insert(1, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from app_version import VERSION  # noqa: E402
 GAME_EXE = os.environ.get('MADDENKR_GAME_EXE') or 'Madden27.exe'      # env override: tests with a stand-in process only
 STEAM_URL = 'steam://rungameid/3940610'
 _TEST_TAG = os.environ.get('MADDENKR_TEST_TAG', '')                       # tests only: lets a test helper run beside a real one
@@ -392,6 +394,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     fix_std_streams()
     if '--version' in argv:
+        print(VERSION, flush=True)
         return 0
     here = os.path.dirname(os.path.abspath(__file__))
     sys.path.insert(0, here)

@@ -85,6 +85,8 @@ def main(argv=None):
     ap.add_argument('--dry-run', action='store_true', help='만들고 확인만, 게임 파일은 바꾸지 않음')
     ap.add_argument('-j', '--jobs', type=int, default=None, help='동시 작업 수(기본: CPU 수)')
     ap.add_argument('--keep-backup', action='store_true', help='제거 후에도 백업을 지우지 않음')
+    ap.add_argument('--verified', action='store_true', help='제거: 게임 파일 무결성 검사를 방금 마쳤음(확인 못 한 곳이 있어도 백업 정리)')
+    ap.add_argument('--old-krp', action='append', default=[], help='이전에 설치한 판의 text.krp(설치 기록이 없을 때 이전 한글을 알아보는 데 씀)')
     ap.add_argument('--no-relocate', action='store_true', help='옮겨진 위치 찾기 끔')
     ap.add_argument('--cross-seconds', type=float, default=180.0, help='다른 CAS 파일 찾기 시간 상한(초)')
     ap.add_argument('--caption-font', help='설치 뒤 자막 글꼴을 이 경로에 만듦')
@@ -97,7 +99,7 @@ def main(argv=None):
     try:
         p = Patcher(data_dir=a.data, krp_path=a.krp, wmx_path=a.wmx, game_dir=a.game_dir, state_root=a.state_root,
                     jobs=a.jobs, on_progress=Bar(), on_log=log, allow_running=a.allow_running,
-                    relocate=not a.no_relocate, cross_seconds=a.cross_seconds)
+                    relocate=not a.no_relocate, cross_seconds=a.cross_seconds, old_krps=a.old_krp)
         inf = p.info()
         if inf['text']:
             t = inf['text']
@@ -127,11 +129,11 @@ def main(argv=None):
             log('결과: %s (%.0f초)' % (m['text'], res['secs']))
             code = {'ok': 0, 'warn': 1, 'error': 3}[m['level']]
         else:
-            res = p.uninstall(components=comps, dry_run=a.dry_run, keep_backup=a.keep_backup)
+            res = p.uninstall(components=comps, dry_run=a.dry_run, keep_backup=a.keep_backup, verified=a.verified)
             t = res.get('text') or {}
             if t:
-                log('글자: 되돌림 %s / 우리 결과였던 곳 %s / 남김 %s / 백업 없음 %s' % (t.get('restored'), t.get('post'), t.get('kept'),
-                                                                     t.get('no_backup')))
+                log('글자: 되돌림 %s / 우리 결과였던 곳 %s / 남김 %s / 백업 없음 %s / 확인 못 함 %s'
+                    % (t.get('restored'), t.get('post'), t.get('kept'), t.get('no_backup'), t.get('unknown')))
             m = res['message']
             log('결과: %s (%.0f초)' % (m['text'], res['secs']))
             code = 0 if m['level'] == 'ok' else 1

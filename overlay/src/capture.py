@@ -131,6 +131,7 @@ class DxgiCapture:
         self.ok = False
         self.fails = 0
         self.t_retry = 0.0
+        self.gen = 0          # 1223: 다시 연결한 횟수(live.py가 재연결 직후 unknown 기록을 쉬는 데 씀)
         self._init()          # 처음 실패는 그대로 예외(make_capture가 GDI로 대체)
         self.ok = True
 
@@ -156,6 +157,7 @@ class DxgiCapture:
         if self.fails:
             print(f"[캡처] DXGI 다시 연결됨({self.fails}회 실패 뒤)", flush=True)
         self.ok = True; self.fails = 0; self.last = None
+        self.gen += 1
         return True
 
     def _init(self):
