@@ -14,7 +14,7 @@ import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VER = "0.2.2"
+VER = "0.2.3"
 OUT = os.path.join(HERE, "dist", "MaddenKR_Overlay")
 
 

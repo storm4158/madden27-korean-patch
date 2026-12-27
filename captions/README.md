@@ -1,4 +1,4 @@
-# 중계 해설 자막 프로그램 · 대기 프로그램 (소스, 0.2.2)
+# 중계 해설 자막 프로그램 · 대기 프로그램 (소스, 0.2.3)
 
 배포판의 `MaddenKR_Captions.exe`(자막)와 `MaddenKR_Helper.exe`(대기 프로그램)의 소스입니다. 설치 프로그램이 `data/captions_app.zip`에서 풀어 `%LOCALAPPDATA%\Programs\MaddenKR\`에 설치합니다.
 

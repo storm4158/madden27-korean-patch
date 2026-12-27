@@ -6,7 +6,7 @@ labels: untranslated
 ---
 
 **게임 판(build)**: (설치 프로그램 첫 화면에 표시, 예: 27207998)
-**패치 / 오버레이 버전**: 0.2.2
+**패치 / 오버레이 버전**: 0.2.3
 
 **첨부**
 - `%LOCALAPPDATA%\MaddenKR\overlay\` 폴더(탐색기 주소 창에 붙여 넣고 Enter)의 `unknown.tsv`를 **zip으로 압축**하거나 이름을 `unknown.txt`로 바꾼 뒤 이 칸에 끌어다 놓아 주세요. (GitHub은 .tsv 첨부를 받지 않을 수 있습니다)

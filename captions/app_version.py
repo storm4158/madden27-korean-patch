@@ -3,7 +3,7 @@
 helper_main.py(--version, 기록)와 run_captions.py(기록)가 이 값을 읽고, 빌드가 exe 속성(version_*.txt)의 번호를 이 값으로
 채운다(write_version_files).
 """
-VERSION = '0.2.2'
+VERSION = '0.2.3'
 
 
 def write_version_files(src_dir, out_dir):
